@@ -708,7 +708,7 @@ Isolando os estados associados ao subsistema da Ponte, $\mathbf{x}_x = [\dot{x}\
     \Gamma_x
     \begin{cases}
       \dot{\mathbf{x}}_x &= \mathbf{A}_x \mathbf{x}_x + \mathbf{B}_{gx}\mathbf{g}_{0x} + \mathbf{B}_{Fx} f_x\\
-      y_x &= \mathbf{C}_x \mathbf{x}_x + D_x f_x
+      y_x &= \mathbf{C}_x \mathbf{x}_x + E_x f_x
   \end{cases}
 \end{equation}
 
@@ -719,7 +719,7 @@ Isolando os estados associados ao subsistema da Ponte, $\mathbf{x}_x = [\dot{x}\
     \mathbf{B}_{gx} = \begin{bmatrix} -\frac{1}{M_x} \\[6pt] \frac{1}{M_x l_0} \\[6pt] 0 \\ 0 \end{bmatrix}, \quad
     \mathbf{g}_{0x} = 0 \\
     \mathbf{C}_x &= \begin{bmatrix} 0 & 0 & 1 & 0 \end{bmatrix}, \quad
-    D_x = 0
+    E_x = 0
 \end{align*}
 
 \noindent e os modos naturais do subsistema podem ser observados através dos autovalores de $\mathbf{A}_x$:
@@ -781,7 +781,7 @@ De forma análoga, para os estados $\mathbf{x}_y = [\dot{y}\quad\dot{\theta}_y\q
     \Gamma_y
     \begin{cases}
       \dot{\mathbf{x}}_y &= \mathbf{A}_y \mathbf{x}_y + \mathbf{B}_{gy}\mathbf{g}_{0y} + \mathbf{B}_{Fy} f_y \\
-      y_y &= \mathbf{C}_y \mathbf{x}_y + D_y f_y
+      y_y &= \mathbf{C}_y \mathbf{x}_y + E_y f_y
   \end{cases}
 \end{equation}
 
@@ -793,7 +793,7 @@ De forma análoga, para os estados $\mathbf{x}_y = [\dot{y}\quad\dot{\theta}_y\q
     \mathbf{B}_{gy} = \begin{bmatrix} -\frac{1}{M_y} \\[6pt] \frac{1}{M_y l_0} \\[6pt] 0 \\ 0 \end{bmatrix}, \quad
     \mathbf{g}_{0y} = 0 \\
     \mathbf{C}_y &= \begin{bmatrix} 0 & 0 & 1 & 0 \end{bmatrix}, \quad
-    D_y = 0
+    E_y = 0
 \end{align*}
 
 \noindent e autovalores de $\mathbf{A}_y$ são dados por
@@ -857,7 +857,7 @@ Por fim, a dinâmica linear de levantamento da carga restringe-se ao vetor de es
     \Gamma_l
     \begin{cases}
       \dot{\mathbf{x}}_l &= \mathbf{A}_l \mathbf{x}_l + \mathbf{B}_{gl}g_{0l} + \mathbf{B}_{Fl} f_l\\
-    y_l &= \mathbf{C}_l \mathbf{x}_l + D_l f_l
+    y_l &= \mathbf{C}_l \mathbf{x}_l + E_l f_l
   \end{cases}
 \end{equation}
 
@@ -867,7 +867,7 @@ Por fim, a dinâmica linear de levantamento da carga restringe-se ao vetor de es
     \mathbf{B}_{Fl} &= \begin{bmatrix} \frac{1}{M_l+m} \\[6pt] 0 \end{bmatrix}, \quad
     \mathbf{B}_{gl} = \begin{bmatrix} -\frac{1}{M_l+m} \\[6pt] 0 \end{bmatrix}, \quad
     g_{0l} = -mg \\
-    \mathbf{C}_l &= \begin{bmatrix} 0 & 1 \end{bmatrix}, \quad D_l = 0
+    \mathbf{C}_l &= \begin{bmatrix} 0 & 1 \end{bmatrix}, \quad E_l = 0
 \end{align*}
 
 Os autovalores de $\mathbf{A}_l$ revelam ausência de oscilação, concentrando-se puramente no eixo real:
