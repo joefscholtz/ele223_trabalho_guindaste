@@ -1,0 +1,11 @@
+limits:
+  v_xy: 0.25               # m/s, por eixo
+  v_l: 0.15                # m/s
+  theta_ref_max_deg: 2.0   # define a_max de x, y = g * theta
+  a_l: 0.30                # m/s^2
+timing:
+  pendulum_periods: 2.0    # duracao minima de um trecho (x,y), em periodos
+  t_min_l: 1.0             # s
+trapezoid_beta: 0.33333333 # fracao de aceleracao
+stress:
+  target_theta_deg: 12.0   # reduz T (T -> lambda*T) ate atingir este angulo

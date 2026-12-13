@@ -1,0 +1,23 @@
+# x, y: posicao horizontal [m]. Carro em z = 0, carga em z = -l, chao em z = floor_z.
+workspace:
+  x: [0.0, 1.0]
+  y: [0.0, 0.5]
+floor_z: -1.0
+load_radius: 0.04
+boxes:
+  - name: baixa            # obriga a icar
+    x: [0.28, 0.40]
+    y: [0.00, 0.50]
+    top_z: -0.75
+  - name: alta             # obriga a contornar em y
+    x: [0.66, 0.72]
+    y: [0.00, 0.25]
+    top_z: -0.10
+start: {x: 0.08, y: 0.10, l: 0.85}
+goal:  {x: 0.92, y: 0.10, l: 0.85}
+inflation:
+  theta_max_rad: 0.10      # folga horizontal extra = l * theta_max
+  tracking_error: 0.02     # m
+planner:
+  resolution: 0.025        # m
+  switch_penalty: 0.30     # custo para alternar entre mover (x,y) e mover l

@@ -1,0 +1,3 @@
+dt: 0.001              # s, passo do RK4
+csv_points: 800        # pontos por CSV (PGFPlots)
+settle_after_stop: 3.0 # s incluidos no RMSE apos a parada

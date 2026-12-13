@@ -1,0 +1,15 @@
+# Malha aberta: theta0 != 0 com u = 0, ou degrau.
+# u = 0 significa desvio nulo do equilibrio: fx = fy = 0 e fl = -m g.
+horizon: 30.0               # s
+free_response:
+  theta0_deg: [5, 30]       # aplicado em theta_x e theta_y
+  l: [0.2, 0.55, 0.9]       # m
+step_response:
+  l: 0.55                   # m
+  fx: 100.0                 # N
+  fy: 100.0                 # N
+  dfl: [20.0, -20.0]        # N, em torno de fl = -m g
+hoist_during_swing:
+  theta0_deg: 5
+  l: 0.55
+  dfl: [20.0, -20.0]
