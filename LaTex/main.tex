@@ -80,33 +80,41 @@
 \thispagestyle{empty}\pagestyle{empty}
 
 \begin{abstract} % O abstract não deve exceder 100 palavras
-Guindastes do tipo ponte rolante ou pórtico são sistemas amplamente utilizados em diversoes setores industriais para o transporte de cargas pesadas dentro de um espaço de trabalho e consistem em um sistema mecânico com três eixos de atuação e seis graus de liberdade, ou seja, um sistema subatuado. O Presente trabalho aborda a modelagem e linearização em torno de ponto de equilíbrio desse tipo de sistema, as condições de funcionamento e divergência em relação ao modelo não linear.
+Pontes rolantes são sistemas subatuados e não lineares. Este trabalho apresenta a modelagem de uma ponte rolante tridimensional, sua linearização em torno do equilíbrio vertical e uma representação quasi-LPV desacoplada em três subsistemas, controláveis e observáveis para todo comprimento de cabo. Sobre uma trajetória entre obstáculos obtida por planicidade diferencial, comparam-se, no modelo não linear, o feedforward puro e realimentações de estados com ação integral e ganhos agendados, com e sem observador. O feedforward com ação integral segue a referência com erro desprezível e, com o observador, rejeita um ângulo inicial desconhecido medindo apenas as posições das juntas.
 \end{abstract} % O abstract não deve exceder 100 palavras
 
 \begin{IEEEkeywords}
-Ponte Rolante, Pórtico, Modelagem de sistemas mecânicos, Linearização em torno de ponto de equilíbrio
+Ponte Rolante, Modelagem de sistemas mecânicos, Sistemas quasi-LPV, Realimentação de estados, Observador de estados, Planicidade diferencial
 \end{IEEEkeywords}
 
 \section{Introdução}
 
 Uma parcela substancial do transporte de cargas pesadas ou periculosas em ambientes delimitados como, por exemplo, portos e pavilhões industriais de manufatura ou logística, são realizadas por guindastes do tipo ponte, devido à sua flexibilidade operacional. Tais equipamentos consistem em uma plataforma móvel transportando um sistema de içamento com carga suspensa por cabos. Mais precisamente, a norma \cite{ISO4306_1_2007} define três classes principais conforme a estrutura de suporte: a ponte rolante, com ponte apoiada em trilhos elevados; o pórtico, com pernas que se deslocam sobre trilhos no solo; e o semi-pórtico, que combina trilho elevado de um lado e pernas do outro. Destas classes derivam configurações especializadas, como os guindastes de terminal portuário \cite{thiago2026}.
 
-Par além da relevância econômica e operacional da vasta gama de aplicações em que esse equipamento é utilizado, a importância de estudo de tais sistemas também é fortemente corroboradas pela dificuldade de operação pelas consequências de má operação: dado que essas máquinas operam normalmente com cargas perigosas, acidentes e colisões geram risco de danos materiais e à vida humana.
+Para além da relevância econômica e operacional da vasta gama de aplicações em que esse equipamento é utilizado, a importância de estudo de tais sistemas também é fortemente corroborada pela dificuldade de operação pelas consequências de má operação: dado que essas máquinas operam normalmente com cargas perigosas, acidentes e colisões geram risco de danos materiais e à vida humana.
 
-A dificuldade de operação, por sua vez, é proveniente de características intrínsecas à física dessas máquinas. Guindastes do tipo ponte são sistemas subatuados (número de graus de liberdade inferior à quantidade de juntas atuadas), com dinâmica não linear e acoplamento entre os graus de liberdade \cite{lee}.
+A dificuldade de operação, por sua vez, é proveniente de características intrínsecas à física dessas máquinas. Guindastes do tipo ponte são sistemas subatuados (quantidade de juntas atuadas inferior ao número de graus de liberdade), com dinâmica não linear e acoplamento entre os graus de liberdade \cite{lee}.
 
-Por esses motivos, é indispensável um aprofundamento na análise desse tipo de tipo de sistema, e propostas de abordagem de controle em malha fechada efetivas.
+Por esses motivos, é indispensável um aprofundamento na análise desse tipo de sistema, e propostas de abordagem de controle em malha fechada efetivas.
 
-\subsection{Obetivos Gerais}
-No presente trabalho, será abordada a modelagem matemática e análise crítica do comportamento resultante. Será considerado apenas o sistema mecânico, sem levar em conta a dinâmica dos atuadores, independente de sua natureza (e.g. elétrica ou hidráulica). E serão aprofundadas técnicas de sistemas LTI, uma vez que possuem métodos de controle muito mais diversos e simples. Almeja-se que as formulações do presente trabalho sirvam como aparato para estressar o desempenho de tais estratégias, ou pelo menos um subconjunto delas, sujeitas a uma margem de erro em relação ao comportamento não linear do sistema.
+No presente trabalho, o modelo não linear da ponte rolante é linearizado e representado de forma quasi-LPV em três subsistemas desacoplados, a partir dos quais são projetados controladores por realimentação de estados com ação integral e ganhos agendados no comprimento do cabo, bem como um observador de estados que dispensa a medição do ângulo da carga. Todos os projetos são avaliados no modelo não linear, sobre uma trajetória de transporte entre obstáculos obtida por planicidade diferencial. Os resultados mostram que a combinação do feedforward com a realimentação integral segue a referência com erro desprezível dentro dos limites dos atuadores, e que o observador recupera praticamente o mesmo desempenho da realimentação de estados completa medindo apenas as posições das juntas.
+
+\subsection{Objetivos Gerais}
+No presente trabalho, será abordada a modelagem matemática e análise crítica do comportamento resultante. Será considerado apenas o sistema mecânico, sem levar em conta a dinâmica dos atuadores, independente de sua natureza (e.g. elétrica ou hidráulica). E serão aprofundadas técnicas de sistemas LTI, uma vez que possuem métodos de controle muito mais diversos e simples. Almeja-se que as formulações do presente trabalho sirvam como aparato para estressar o desempenho de tais estratégias, ou pelo menos um subconjunto delas, sujeitas a uma margem de erro em relação ao comportamento não linear do sistema. Por fim, almeja-se projetar uma lei de controle por realimentação de estados e um observador de estados a partir do modelo linearizado e avaliar o seu desempenho diretamente no modelo não linear.
 \subsubsection{Objetivos Específicos}
 De forma mais exaustiva, o presente trabalho será estruturado a partir das seguintes etapas:
 \begin{enumerate}
-  \item Modelar o sistema mecânico da ponte rolante de um ponte de vista geométrico, cinemático e dinâmico;
+  \item Modelar o sistema mecânico da ponte rolante de um ponto de vista geométrico, cinemático e dinâmico;
   \item Esse é um sistema cuja dinâmica notoriamente não linear, portanto, obter uma aproximação do modelo dinâmico em torno de um ponto de equilíbrio;
   \item A partir da aproximação do modelo, obter uma caracterização LPV;
-  \item Por fim, obter uma formulação em espaço de estados e realizar análises do comportamento do sistema em forma LPV e em aproximações LTI.
+  \item Obter uma formulação em espaço de estados e realizar análises do comportamento do sistema em forma LPV e em aproximações LTI;
+  \item Analisar a resposta em malha aberta dos modelos não linear, qLPV e LTI, e a estabilidade, controlabilidade e observabilidade do sistema;
+  \item Gerar uma trajetória de referência livre de colisões e compatível com a dinâmica da carga;
+  \item Projetar controladores por realimentação de estados com ação integral e ganhos agendados em $l$ que atendam a requisitos de seguimento;
+  \item Projetar um observador de estados e comparar, no modelo não linear, o desempenho em malha aberta e em malha fechada sem e com observador.
 \end{enumerate}
+
+O artigo está organizado da seguinte forma: a Seção \ref{sec:modelagem} apresenta a modelagem do sistema; a Seção \ref{sec:malha_aberta}, a análise em malha aberta; a Seção \ref{sec:trajetoria}, a geração da trajetória de referência; as Seções \ref{sec:controle} e \ref{sec:observador}, os projetos de controlador e de observador e os respectivos resultados; e a Seção \ref{sec:conclusao}, as conclusões.
 
 \section{Modelagem do sistema}\label{sec:modelagem}
 
@@ -520,7 +528,30 @@ Desta forma, é possível isolar $\ddot{\mathbf{q}}$ na Equação \ref{eq:matric
 \ddot{\mathbf{q}} = -\mathbf{M}_{\text{lin}}^{-1}(l)\mathbf{D}_{\text{lin}}\dot{\mathbf{q}} - \mathbf{M}_{\text{lin}}^{-1}(l)\mathbf{G}_q \mathbf{q} - \mathbf{M}_{\text{lin}}^{-1}(l)\mathbf{g}_0 + \mathbf{M}_{\text{lin}}^{-1}(l)\mathbf{f}_{\text{lin}}
 \end{equation}
 
-Define-se então o vetor de estado como $\mathbf{x} = [\dot{\mathbf{q}}^T \quad \mathbf{q}^T]^T$, resultando na seguinte representação no espaço de estados
+Define-se então o vetor de estado como $\mathbf{x} = [\dot{\mathbf{q}}^T \quad \mathbf{q}^T]^T$, com entradas $\mathbf f_{\text{lin}}$ e saídas iguais às posições das juntas atuadas, conforme a Tabela \ref{tab:variaveis}.
+
+\begin{table}[H]
+  \centering
+  \caption{Estados, entradas e saídas do modelo em espaço de estados.}
+  \label{tab:variaveis}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{llc}
+    \hline
+    \textbf{Variável} & \textbf{Descrição} & \textbf{Unidade}\\
+    \hline
+    $x_1, x_2, x_3$ & Velocidades $\dot x$, $\dot y$, $\dot l$ & \si{m/s}\\
+    $x_4, x_5$ & Velocidades angulares $\dot\theta_x$, $\dot\theta_y$ & \si{rad/s}\\
+    $x_6, x_7, x_8$ & Posições $x$, $y$ e comprimento $l$ & \si{m}\\
+    $x_9, x_{10}$ & Ângulos $\theta_x$, $\theta_y$ & \si{rad}\\
+    \hline
+    $f_x, f_y, f_l$ & Esforços dos atuadores (entradas) & \si{N}\\
+    \hline
+    $x$, $y$, $l$ & Posições das juntas (saídas) & \si{m}\\
+    \hline
+  \end{tabular}
+\end{table}
+
+\noindent resultando na seguinte representação no espaço de estados
 \begin{equation}
 \dot{\mathbf{x}} = \mathbf{A}(l)\mathbf{x} + \mathbf{B}_g(l)\mathbf{g}_0 + \mathbf{B}_F(l)\mathbf{f}_{\text{lin}}
 \end{equation}
@@ -595,7 +626,7 @@ Para avaliar a estabilidade e a mudança dos modos do sistema perante o içament
       $M_x$ & Massa efetiva do eixo $X$ & $148,16$ & \si{kg}\\
       $M_y$ & Massa efetiva do eixo $Y$ & $154,05$ & \si{kg}\\
       $M_l$ & Massa efetiva de içamento & $134,08$ & \si{kg}\\
-      $m$ & Massa da carga $X$ & $5,82$ & \si{kg}\\
+      $m$ & Massa da carga & $5,82$ & \si{kg}\\
       \hline
       $D_x$ & Amortecimento do eixo $X$ & $2475,66$ & \si{Ns/m}\\
       $D_y$ & Amortecimento do eixo $Y$ & $4000,00$ & \si{Ns/m}\\
@@ -1017,7 +1048,7 @@ Como $l$ permanece constante nesses ensaios, os modelos qLPV e LTI coincidem, e 
 
 Para $\theta_0 = 5^\circ$, as três curvas são praticamente indistinguíveis, com erro RMS do ângulo entre $0{,}18^\circ$ e $0{,}34^\circ$. Para $\theta_0 = 30^\circ$, a aproximação $\sin(\theta) \approx \theta$ deixa de ser válida e o período do pêndulo não linear passa a ser maior que o previsto pelo modelo linear. A diferença de fase se acumula ao longo do tempo, e o erro RMS do ângulo chega a valores entre $13^\circ$ e $27^\circ$, da mesma ordem de grandeza da própria amplitude da oscilação. No eixo $l$, os casos L4 a L6 apresentam erros de até $32$ \si{mm}, uma vez que no modelo NL a tração do cabo depende de $\cos(\theta)$ e de $\dot\theta^2$, termos desprezados na linearização. É notável, portanto, que a validade dos modelos linearizados está condicionada à hipótese de ângulos pequenos, o que reforça a necessidade de que o sistema de controle mantenha $|\theta|$ limitado.
 
-\begin{figure}[!t]
+\begin{figure}[H]
   \centering
   \input{figs/ma_livre}
   \caption{Resposta à entrada zero: $\theta_x(t)$ para $\theta_0 = 5^\circ$ e $30^\circ$ em $l \in \{0{,}20;\ 0{,}55;\ 0{,}90\}$ \si{m}. Modelos NL, qLPV e LTI.}
@@ -1081,30 +1112,40 @@ com
 \begin{equation}
   p(s) = M_x l\, s^3 + D_x l\, s^2 + (M_x + m) g\, s + D_x g .
 \end{equation}
-Pelo critério de Routh-Hurwitz, o polinômio cúbico $a_3 s^3 + a_2 s^2 + a_1 s + a_0$ tem todas as raízes no semiplano esquerdo aberto se, e somente se, todos os coeficientes forem positivos e $a_2 a_1 > a_3 a_0$. Para $p(s)$, os coeficientes são positivos para todo $l > 0$, e
+Pelo critério de Routh-Hurwitz \cite{chen1999}, o polinômio cúbico $a_3 s^3 + a_2 s^2 + a_1 s + a_0$ tem todas as raízes no semiplano esquerdo aberto se, e somente se, todos os coeficientes forem positivos e $a_2 a_1 > a_3 a_0$. Para $p(s)$, os coeficientes são positivos para todo $l > 0$, e
 \begin{equation}
   a_2 a_1 - a_3 a_0 = D_x l\,(M_x + m)\,g - M_x l\, D_x g = D_x\, m\, g\, l > 0 .
 \end{equation}
 Assim, para todo $l > 0$, $\mathbf A_x(l)$ tem um autovalor simples em $s = 0$ e três autovalores com parte real negativa. Para o subsistema de içamento, os autovalores são $0$ e $-D_l/(M_l + m)$, independentes de $l$. Em todos os subsistemas o autovalor nulo é simples, de modo que o sistema é estável no sentido de Lyapunov, mas não assintoticamente estável. Pela mesma razão, ele não é BIBO estável: um esforço constante produz uma rampa na posição.
 
 \subsubsection{Controlabilidade}
-A matriz de controlabilidade $\boldsymbol{\mathcal C}_x = [\mathbf B_{Fx}\ \ \mathbf A_x\mathbf B_{Fx}\ \ \mathbf A_x^2\mathbf B_{Fx}\ \ \mathbf A_x^3\mathbf B_{Fx}]$ tem determinante
+A matriz de controlabilidade do subsistema da Ponte, $\mathcal{C}_x = [\mathbf B_{Fx}\ \ \mathbf A_x\mathbf B_{Fx}\ \ \mathbf A_x^2\mathbf B_{Fx}\ \ \mathbf A_x^3\mathbf B_{Fx}]$, resulta em
 \begin{equation}
-  \det \boldsymbol{\mathcal C}_x = -\frac{g^2}{M_x^4\, l^4},
+  \resizebox{0.9\linewidth}{!}{$
+  \mathcal{C}_x = \begin{bmatrix}
+    \frac{1}{M_x} & -\frac{D_x}{M_x^2} & \frac{D_x^2 l - M_x m g}{M_x^3 l} & \frac{D_x\left(2M_x m g - D_x^2 l\right)}{M_x^4 l} \\[8pt]
+    -\frac{1}{M_x l} & \frac{D_x}{M_x^2 l} & \frac{M_x(M_x+m)g - D_x^2 l}{M_x^3 l^2} & -\frac{D_x\left(M_x(M_x+2m)g - D_x^2 l\right)}{M_x^4 l^2} \\[8pt]
+    0 & \frac{1}{M_x} & -\frac{D_x}{M_x^2} & \frac{D_x^2 l - M_x m g}{M_x^3 l} \\[8pt]
+    0 & -\frac{1}{M_x l} & \frac{D_x}{M_x^2 l} & \frac{M_x(M_x+m)g - D_x^2 l}{M_x^3 l^2}
+  \end{bmatrix}$}
 \end{equation}
-que é finito e não nulo para todo $l > 0$. Logo, $\operatorname{posto}\boldsymbol{\mathcal C}_x = 4$ e $\Gamma_x$ é controlável para todo $l > 0$. Para o içamento,
+\noindent cujo determinante é
 \begin{equation}
-  \boldsymbol{\mathcal C}_l = \begin{bmatrix} \frac{1}{M_l+m} & -\frac{D_l}{(M_l+m)^2} \\[4pt] 0 & \frac{1}{M_l+m} \end{bmatrix}, \quad
-  \det \boldsymbol{\mathcal C}_l = \frac{1}{(M_l+m)^2} \neq 0 .
+  \det \mathcal{C}_x = -\frac{g^2}{M_x^4\, l^4},
+\end{equation}
+que é finito e não nulo para todo $l > 0$. Logo, $\operatorname{posto}\mathcal{C}_x = 4$ e $\Gamma_x$ é controlável para todo $l > 0$. Para o içamento,
+\begin{equation}
+  \mathcal{C}_l = \begin{bmatrix} \frac{1}{M_l+m} & -\frac{D_l}{(M_l+m)^2} \\[4pt] 0 & \frac{1}{M_l+m} \end{bmatrix}, \quad
+  \det \mathcal{C}_l = \frac{1}{(M_l+m)^2} \neq 0 .
 \end{equation}
 
 \subsubsection{Observabilidade}
 Com a posição da junta como saída, $\mathbf C_x = [0\ \ 0\ \ 1\ \ 0]$, a matriz de observabilidade é
 \begin{equation}
-  \boldsymbol{\mathcal O}_x = \begin{bmatrix} \mathbf C_x \\ \mathbf C_x\mathbf A_x \\ \mathbf C_x\mathbf A_x^2 \\ \mathbf C_x\mathbf A_x^3 \end{bmatrix} =
+  \mathcal{O}_x = \begin{bmatrix} \mathbf C_x \\ \mathbf C_x\mathbf A_x \\ \mathbf C_x\mathbf A_x^2 \\ \mathbf C_x\mathbf A_x^3 \end{bmatrix} =
   \begin{bmatrix} 0 & 0 & 1 & 0 \\ 1 & 0 & 0 & 0 \\ -\frac{D_x}{M_x} & 0 & 0 & \frac{mg}{M_x} \\[4pt] \frac{D_x^2}{M_x^2} & \frac{mg}{M_x} & 0 & -\frac{D_x m g}{M_x^2} \end{bmatrix},
 \end{equation}
-com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$ e é não nulo sempre que $m > 0$. Para o içamento, $\boldsymbol{\mathcal O}_l = \left[\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\right]$, com determinante $-1$. Portanto, todos os subsistemas são controláveis e observáveis para todo $l > 0$. Em particular, o ângulo $\theta_x$ pode ser estimado apenas a partir da medida de $x$, e isso só é possível porque a carga tem massa ($m > 0$): é a reação da carga sobre a Ponte que torna o ângulo visível na posição.
+com $\det \mathcal{O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$ e é não nulo sempre que $m > 0$. Para o içamento, $\mathcal{O}_l = \left[\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\right]$, com determinante $-1$. Portanto, todos os subsistemas são controláveis e observáveis para todo $l > 0$. Em particular, o ângulo $\theta_x$ pode ser estimado apenas a partir da medida de $x$, e isso só é possível porque a carga tem massa ($m > 0$): é a reação da carga sobre a Ponte que torna o ângulo visível na posição.
 
 \section{Geração de Trajetória de Referência}\label{sec:trajetoria}
 
@@ -1114,7 +1155,7 @@ Todos os resultados em malha fechada deste trabalho são obtidos sobre uma mesma
 
 O espaço de trabalho considerado tem dimensões de $1{,}0 \times 0{,}5$ \si{m} no plano $XY$, com o piso em $z = -1{,}0$ \si{m}, e contém duas caixas, representadas na Figura \ref{fig:cenario}: uma caixa baixa, que ocupa toda a largura do eixo $Y$ e obriga a carga a ser içada para passar por cima dela; e uma caixa alta junto à parede ($y < 0{,}25$ \si{m}), que obriga a carga a contorná-la pelo eixo $Y$. A carga parte de $(x, y, l) = (0{,}08;\ 0{,}10;\ 0{,}85)$ e deve chegar a $(0{,}92;\ 0{,}10;\ 0{,}85)$, em metros.
 
-Os obstáculos são inflados por uma folga que considera o raio da carga ($40$ \si{mm}), o deslocamento horizontal de uma oscilação de até $0{,}1$ \si{rad} e um erro de seguimento de $20$ \si{mm}. O caminho é então obtido pelo algoritmo A* em uma grade tridimensional $(x, y, l)$ com resolução de $25$ \si{mm}, em que se atribui um custo adicional à alternância entre movimentos no plano $XY$ e movimentos de içamento. Desta forma, o caminho resultante separa os movimentos horizontais, em que $x$ e $y$ se movem juntos, dos movimentos de içamento, em que $l$ varia com a Ponte e o Carro parados. Por fim, o caminho é simplificado para os seus vértices, resultando em cinco trechos: a subida da carga até $l = 0{,}675$ \si{m}, três trechos horizontais e a descida final. Essa separação é conveniente para os modelos adotados, uma vez que o modelo linearizado pressupõe $l$ constante ou lentamente variável enquanto o carro se movimenta. A menor distância entre a carga e os obstáculos ao longo da trajetória nominal é de $35$ \si{mm}.
+Os obstáculos são inflados por uma folga que considera o raio da carga ($40$ \si{mm}), o deslocamento horizontal de uma oscilação de até $0{,}1$ \si{rad} e um erro de seguimento de $20$ \si{mm}. O caminho é então obtido pelo algoritmo A* \cite{hart1968} em uma grade tridimensional $(x, y, l)$ com resolução de $25$ \si{mm}, em que se atribui um custo adicional à alternância entre movimentos no plano $XY$ e movimentos de içamento. Desta forma, o caminho resultante separa os movimentos horizontais, em que $x$ e $y$ se movem juntos, dos movimentos de içamento, em que $l$ varia com a Ponte e o Carro parados. Por fim, o caminho é simplificado para os seus vértices, resultando em cinco trechos: a subida da carga até $l = 0{,}675$ \si{m}, três trechos horizontais e a descida final. Essa separação é conveniente para os modelos adotados, uma vez que o modelo linearizado pressupõe $l$ constante ou lentamente variável enquanto o carro se movimenta. A menor distância entre a carga e os obstáculos ao longo da trajetória nominal é de $35$ \si{mm}.
 
 \begin{figure}[H]
   \centering
@@ -1147,7 +1188,7 @@ A Figura \ref{fig:perfis} apresenta o ângulo $\theta_x$ obtido no modelo NL qua
 
 \subsection{Feedforward por planicidade diferencial}
 
-Um sistema é dito diferencialmente plano quando existe uma saída, denominada saída plana, tal que todos os estados e entradas podem ser escritos como funções algébricas dessa saída e de um número finito de suas derivadas. Nos subsistemas da Ponte e do Carro, a posição horizontal da carga é uma saída plana do modelo linearizado. Seja $p$ a posição da carga no eixo $X$, que, para ângulos pequenos, é dada pela Equação \ref{eq:mass_position} como $p = x + l\theta_x$. Substituindo $\ddot x + l\ddot\theta_x = \ddot p$ na equação do ângulo do modelo linearizado, $l\ddot\theta_x + \ddot x + g\theta_x = 0$, obtém-se diretamente
+Um sistema é dito diferencialmente plano quando existe uma saída, denominada saída plana, tal que todos os estados e entradas podem ser escritos como funções algébricas dessa saída e de um número finito de suas derivadas \cite{fliess1995}. Nos subsistemas da Ponte e do Carro, a posição horizontal da carga é uma saída plana do modelo linearizado. Seja $p$ a posição da carga no eixo $X$, que, para ângulos pequenos, é dada pela Equação \ref{eq:mass_position} como $p = x + l\theta_x$. Substituindo $\ddot x + l\ddot\theta_x = \ddot p$ na equação do ângulo do modelo linearizado, $l\ddot\theta_x + \ddot x + g\theta_x = 0$, obtém-se diretamente
 \begin{equation}
   \theta_{x,r} = -\frac{\ddot p}{g}, \qquad x_r = p - l\,\theta_{x,r} = p + \frac{l}{g}\ddot p,
 \end{equation}
@@ -1218,7 +1259,7 @@ A partir dessa estrutura, foram projetados três controladores:
 \end{itemize}
 \noindent Nos controladores sem feedforward, o peso da carga é compensado somando-se $-mg$ ao esforço de içamento.
 
-Os ganhos são calculados pela fórmula de Ackermann sobre o sistema aumentado, com os polos de malha fechada escolhidos a partir dos modos de malha aberta da Seção \ref{sec:malha_aberta}:
+Os ganhos são calculados pela fórmula de Ackermann \cite{chen1999} sobre o sistema aumentado, com os polos de malha fechada escolhidos a partir dos modos de malha aberta da Seção \ref{sec:malha_aberta}:
 \begin{itemize}
   \item O polo real associado ao atrito, já rápido e bem amortecido, é mantido;
   \item Os polos complexos, associados à oscilação da carga, são deslocados para fator de amortecimento $\zeta = 0{,}7$, mantendo a frequência natural $\omega_0(l) = \sqrt{g(M+m)/(Ml)}$, de forma que o controlador amortece a oscilação sem precisar acelerá-la;
@@ -1234,13 +1275,13 @@ Para o controlador Integral, a malha fechada de $r_i$ para $y_i$ é do tipo 1, e
 
 Como os polos desejados dependem de $l$, os ganhos $\mathbf K_i(l)$ e $k_i(l)$ são calculados em uma grade de \metrica{ctrl-sched_pontos} pontos uniformemente distribuídos em $l \in [0{,}1;\ 1{,}0]$ \si{m} ($\Delta l = 25$ \si{mm}) e interpolados linearmente no valor medido de $l$, amostrado a $1$ \si{kHz} com retentor de ordem zero. Vale notar que o agendamento não é crítico neste problema: como o caminho separa os movimentos horizontais dos de içamento, $l$ só varia enquanto a Ponte e o Carro estão parados, e os resultados se mantêm praticamente inalterados com taxas de amostragem de até $10$ \si{Hz}. O subsistema de içamento não depende de $l$ e tem ganhos constantes.
 
-Por fim, o esforço aplicado à planta é saturado nos limites dos atuadores, $f_i = \mathrm{sat}(u_i)$, com $|f_i| \le f_{max,i}$. Para evitar o acúmulo de erro nos integradores durante a saturação (\textit{windup}), adota-se anti-windup por \textit{back-calculation}, em que a diferença entre o esforço aplicado e o comandado realimenta o integrador:
+Por fim, o esforço aplicado à planta é saturado nos limites dos atuadores, $f_i = \mathrm{sat}(u_i)$, com $|f_i| \le f_{max,i}$. Para evitar o acúmulo de erro nos integradores durante a saturação (\textit{windup}), adota-se anti-windup por \textit{back-calculation} \cite{astrom2008}, em que a diferença entre o esforço aplicado e o comandado realimenta o integrador:
 \begin{equation}
   \dot x_{a,i} = e_i + \frac{1}{k_i T_t}\left(\mathrm{sat}(u_i) - u_i\right),
 \end{equation}
 \noindent com tempo de rastreio $T_t = 1/\omega_p = 0{,}333$ \si{s}. No controlador Integral dupla, o segundo integrador é congelado enquanto houver saturação. O diagrama completo da malha fechada, incluindo o observador da Seção \ref{sec:observador}, é apresentado na Figura \ref{fig:blocos_mf}.
 
-\begin{figure}[!t]
+\begin{figure}[H]
   \centering
   \begin{adjustbox}{max width=\linewidth}\input{figs/blocos_mf}\end{adjustbox}
   \caption{Diagrama de simulação em malha fechada para cada eixo $i \in \{x, y, l\}$. $\mathbf K_i$, $k_i$ e $\mathbf L_i$ são agendados no $l$ medido. Sem observador, $\hat{\mathbf x}_i = \mathbf x_i$.}
@@ -1271,24 +1312,11 @@ O resultado mais evidente é o papel do feedforward: o FF puro e o FF + integral
 
 Os controladores sem feedforward, por outro lado, só reagem ao erro já existente e apresentam atraso em relação à referência. O Integral apresenta RMSE de $57{,}5$; $41{,}5$ e $12{,}5$ \si{mm} e erros máximos de $209$, $138$ e $44$ \si{mm}, consistentes com o erro em rampa previsto na Tabela \ref{tab:rampa}. O Integral dupla elimina o erro em regime durante os trechos de velocidade constante e reduz o RMSE para $31{,}8$; $22{,}0$ e $3{,}4$ \si{mm}, mas ainda apresenta erros máximos de $96$ e $65$ \si{mm} nos eixos $x$ e $y$, ocorridos nas fases de aceleração, além de sobressinal na chegada de cada trecho. Esse ganho de desempenho tem custo: o ângulo máximo sobe para $1{,}97^\circ$ e o esforço máximo atinge $646$ e $704$ \si{N}, cerca de $90\%$ dos limites. Nenhum dos dois atende ao requisito de erro de $20$ \si{mm}, mas todos os casos respeitam o limite de $10^\circ$ no ângulo e terminam com ângulo residual inferior a $0{,}1^\circ$.
 
-\begin{figure}[!t]
+\begin{figure}[H]
   \centering
   \input{figs/controle_nominal}
   \caption{Trajetória nominal no modelo não linear: posição da carga e referência, erro de seguimento, ângulo e esforço aplicado, para os controladores e o FF puro.}
   \label{fig:controle_nominal}
-\end{figure}
-
-\subsubsection{Trajetória de estresse}
-
-Na trajetória de estresse, apresentada na Figura \ref{fig:controle_estresse}, o FF + integral mantém o erro praticamente nulo, com ângulo máximo de $1{,}85^\circ$ e esforços de $590$, $637$ e $180$ \si{N}. Os controladores sem feedforward degradam com a redução da duração dos trechos: o RMSE do Integral sobe para $68{,}8$; $49{,}8$ e $15{,}3$ \si{mm}, e o do Integral dupla para $41{,}5$; $30{,}6$ e $5{,}5$ \si{mm}. Somente o Integral dupla atinge os limites dos atuadores, e apenas de forma pontual (menos de $0{,}05\%$ do tempo), de modo que o anti-windup praticamente não atua. Nos demais casos, nenhum esforço atingiu a saturação.
-
-Diante desses resultados, o FF + integral é o único controlador que atende a todas as especificações e é adotado no restante do trabalho. Contudo, até aqui a realimentação utilizou todos os estados como se fossem medidos, inclusive o ângulo da carga e as velocidades, o que motiva o projeto de observador da Seção \ref{sec:observador}.
-
-\begin{figure}[!t]
-  \centering
-  \input{figs/controle_estresse}
-  \caption{Trajetória de estresse ($\max|u_{ff}| = 0{,}95\,f_{max}$) em malha fechada no modelo não linear.}
-  \label{fig:controle_estresse}
 \end{figure}
 
 \begin{table}[H]
@@ -1312,6 +1340,20 @@ Diante desses resultados, o FF + integral é o único controlador que atende a t
   \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_l}}\end{adjustbox}
 \end{table}
 
+\subsubsection{Trajetória de estresse}
+
+Na trajetória de estresse, apresentada na Figura \ref{fig:controle_estresse}, o FF + integral mantém o erro praticamente nulo, com ângulo máximo de $1{,}85^\circ$ e esforços de $590$, $637$ e $180$ \si{N}. Os controladores sem feedforward degradam com a redução da duração dos trechos: o RMSE do Integral sobe para $68{,}8$; $49{,}8$ e $15{,}3$ \si{mm}, e o do Integral dupla para $41{,}5$; $30{,}6$ e $5{,}5$ \si{mm}. Somente o Integral dupla atinge os limites dos atuadores, e apenas de forma pontual (menos de $0{,}05\%$ do tempo), de modo que o anti-windup praticamente não atua. Nos demais casos, nenhum esforço atingiu a saturação.
+
+Diante desses resultados, o FF + integral é o único controlador que atende a todas as especificações e é adotado no restante do trabalho. Contudo, até aqui a realimentação utilizou todos os estados como se fossem medidos, inclusive o ângulo da carga e as velocidades, o que motiva o projeto de observador da Seção \ref{sec:observador}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/controle_estresse}
+  \caption{Trajetória de estresse ($\max|u_{ff}| = 0{,}95\,f_{max}$) em malha fechada no modelo não linear.}
+  \label{fig:controle_estresse}
+\end{figure}
+
+
 \section{Projeto de Observador}\label{sec:observador}
 
 Na prática, as posições das juntas ($x$, $y$ e $l$) são medidas diretamente nos acionamentos, enquanto o ângulo da carga exige instrumentação adicional; na plataforma de \cite{thiago2026}, por exemplo, o ângulo é medido por um sensor dedicado e filtrado por um filtro de Kalman. Neste trabalho, projeta-se um observador de estados para cada subsistema utilizando apenas a posição da junta como saída, $y_i = \mathbf C_i\mathbf x_i$, conforme o modelo da Seção \ref{sec:modelagem}. As especificações adotadas são:
@@ -1323,11 +1365,11 @@ Na prática, as posições das juntas ($x$, $y$ e $l$) são medidas diretamente 
 
 \subsection{Projeto de observador}
 
-Adota-se um observador de Luenberger de ordem plena para cada subsistema, dado por
+Adota-se um observador de Luenberger \cite{luenberger1964} de ordem plena para cada subsistema, dado por
 \begin{equation}
   \dot{\hat{\mathbf x}}_i = \mathbf A_i(l)\hat{\mathbf x}_i + \mathbf B_{Fi}(l)\,f_i + \mathbf L_i(l)\left(y_i - \mathbf C_i\hat{\mathbf x}_i\right),
 \end{equation}
-\noindent cujo erro de estimação $\tilde{\mathbf x}_i = \mathbf x_i - \hat{\mathbf x}_i$ evolui, para $l$ constante, segundo $\dot{\tilde{\mathbf x}}_i = (\mathbf A_i - \mathbf L_i\mathbf C_i)\tilde{\mathbf x}_i$. Como o par $(\mathbf A_i, \mathbf C_i)$ é observável para todo $l > 0$ (Seção \ref{sec:estabilidade}), os autovalores de $\mathbf A_i - \mathbf L_i\mathbf C_i$ podem ser alocados arbitrariamente, e o ganho $\mathbf L_i$ é calculado pela fórmula de Ackermann aplicada ao sistema dual $(\mathbf A_i^T, \mathbf C_i^T)$. Ao realimentar $\hat{\mathbf x}_i$ no lugar de $\mathbf x_i$, o princípio da separação garante, para cada valor de $l$ congelado, que os polos da malha fechada são a união dos polos do controlador e do observador.
+\noindent cujo erro de estimação $\tilde{\mathbf x}_i = \mathbf x_i - \hat{\mathbf x}_i$ evolui, para $l$ constante, segundo $\dot{\tilde{\mathbf x}}_i = (\mathbf A_i - \mathbf L_i\mathbf C_i)\tilde{\mathbf x}_i$. Como o par $(\mathbf A_i, \mathbf C_i)$ é observável para todo $l > 0$ (Seção \ref{sec:estabilidade}), os autovalores de $\mathbf A_i - \mathbf L_i\mathbf C_i$ podem ser alocados arbitrariamente, e o ganho $\mathbf L_i$ é calculado pela fórmula de Ackermann aplicada ao sistema dual $(\mathbf A_i^T, \mathbf C_i^T)$. Ao realimentar $\hat{\mathbf x}_i$ no lugar de $\mathbf x_i$, o princípio da separação \cite{chen1999} garante, para cada valor de $l$ congelado, que os polos da malha fechada são a união dos polos do controlador e do observador.
 
 Três detalhes de implementação merecem destaque:
 \begin{itemize}
@@ -1353,7 +1395,7 @@ O ângulo inicial impõe um erro de posição da carga de $l\sin(\theta_0) \appr
 
 Com o observador, o erro de estimação do ângulo, apresentado na Figura \ref{fig:observador_estimacao}, parte de $3^\circ$ e fica abaixo de $0{,}1^\circ$ em $0{,}61$ \si{s}. Durante esse intervalo, a realimentação atua sobre uma estimativa ainda incorreta, o que se reflete em um pequeno aumento do RMSE, para $4{,}9$ e $4{,}8$ \si{mm}, em relação ao caso com estados medidos. Após a convergência, as respostas com estados medidos e estimados tornam-se indistinguíveis, e o ângulo residual também é nulo. Os esforços máximos, de $493$ e $536$ \si{N}, não se alteram, já que são determinados pelo feedforward nas fases de aceleração da trajetória, e não pela correção da condição inicial. Desta forma, o observador permite obter praticamente o mesmo desempenho da realimentação de estados completa medindo apenas as posições das juntas.
 
-\begin{figure}[!t]
+\begin{figure}[H]
   \centering
   \input{figs/observador_nominal}
   \caption{Trajetória nominal com ângulo inicial $\theta_0 = 3^\circ$ desconhecido: FF puro, malha fechada com estados medidos e com observador ($\alpha = 3$).}
@@ -1374,9 +1416,15 @@ Com o observador, o erro de estimação do ângulo, apresentado na Figura \ref{f
   \begin{adjustbox}{max width=\linewidth}\input{\texd{observador_final}}\end{adjustbox}
 \end{table}
 
-\section{Conclusão}
+\section{Conclusão}\label{sec:conclusao}
 
-Em trabalho futuro, esta seção discutirá de forma resumida tudo que foi abordado, desde os diferentes modelos do sistema, até o projeto de controle e os resultados obtidos.
+Neste trabalho, foi desenvolvido o modelo dinâmico não linear de uma ponte rolante tridimensional a partir da formulação de Euler-Lagrange com atrito viscoso, e obtida a sua aproximação em torno do equilíbrio vertical. A dependência racional em relação ao comprimento do cabo levou a uma representação quasi-LPV, que se desacopla em três subsistemas SISO, e a forma canônica modal evidenciou os modos do sistema: um integrador, um polo real rápido associado ao atrito e um par de polos complexos pouco amortecidos associado à oscilação da carga.
+
+A análise em malha aberta mostrou que os modelos linearizados reproduzem o modelo não linear com boa precisão para ângulos de até $5^\circ$, mas divergem para $30^\circ$, e que apenas o modelo qLPV acompanha a variação da frequência de oscilação durante o içamento. Demonstrou-se ainda, de forma analítica, que todos os subsistemas são estáveis no sentido de Lyapunov, mas não assintoticamente, e que são controláveis e observáveis para todo $l > 0$, sendo a observabilidade do ângulo a partir da posição do carro uma consequência direta da massa da carga.
+
+Para a tarefa de transporte, um caminho entre obstáculos foi planejado pelo algoritmo A* e convertido em trajetória por um polinômio de grau 7 imposto à posição da carga, cuja inversão por planicidade diferencial fornece os estados e o esforço de referência. Entre os controladores por realimentação de estados projetados por alocação de polos, com ganhos agendados em $l$ e anti-windup, apenas o FF + integral atendeu a todos os requisitos, seguindo a referência com erro desprezível tanto na trajetória nominal quanto na de estresse. Os controladores sem feedforward apresentaram erros de seguimento de até $209$ \si{mm}, o que evidencia que, com os limites de esforço considerados, a realimentação sozinha não é suficiente para o seguimento da trajetória. Por fim, o observador de Luenberger com polos três vezes mais rápidos que os de malha fechada permitiu rejeitar um ângulo inicial desconhecido medindo apenas as posições das juntas, com desempenho praticamente igual ao da realimentação dos estados medidos, enquanto o FF puro manteve uma oscilação residual de cerca de $2^\circ$ após a parada.
+
+Como trabalhos futuros, destacam-se a inclusão da dinâmica dos atuadores, do atrito de Coulomb e do redutor auto-bloqueante do içamento; a implementação em tempo discreto, com o período de amostragem da plataforma experimental; a análise de estabilidade da malha agendada com $l$ variando no tempo, por exemplo por técnicas LPV baseadas em funções de Lyapunov; e a validação experimental na plataforma de \cite{thiago2026}.
 
 \bibliographystyle{IEEEtran.bst}
 \bibliography{base.bib}
