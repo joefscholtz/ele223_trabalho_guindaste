@@ -68,6 +68,7 @@ for scen, (refs, x0) in cases.items():
     print(f"\n=== {scen} ===")
     for v in ["estados"] + list(observers):
         res = simulate(p, refs, x0, spec=spec, gains=gains, f_max=f_max, t_track=t_track,
+                                    sched_rate=cc["schedule"]["rate_hz"],
                        observer=observers.get(v))
         m, e, pos = metrics(res, sc, settle)
         S = res["S"]

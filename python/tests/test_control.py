@@ -147,3 +147,19 @@ def test_observer_recovers_unknown_swing():
     assert err[0, 8] == pytest.approx(np.radians(3.0))
     assert err[-500:, 8:10].max() < np.radians(0.01)
     assert settling_time(res["t"], res["S"][:, 5:], 0.3) < 3.0
+
+
+def test_schedule_rate_holds_l_and_matches_continuous():
+    """l amostrado (ZOH) a 1 kHz ~ continuo (micrometros); a 10 Hz difere pouco (< 5 mm)."""
+    way = np.array([[0.2, 0.2, 0.9], [0.2, 0.2, 0.5]])          # so icamento: l varia
+    traj = Trajectory(way, np.array([2.0]), "poly7")
+    refs = trajectory_refs(traj, p, 0.001, 1.0)
+    s0 = np.zeros(10)
+    s0[5:8] = way[0]
+    s0[8] = np.radians(2.0)
+    g = Gains(p, ZETA, WP, 1)
+    sc = load("scenario")
+    out = {r: simulate(p, refs, s0, spec=SPECS["int"], gains=g, sched_rate=r) for r in (None, 1000.0, 10.0)}
+    assert np.abs(out[None]["S"] - out[1000.0]["S"]).max() < 1e-4
+    assert np.abs(out[None]["F"] - out[10.0]["F"]).max() > 1.0      # o ZOH age de fato
+    assert np.abs(out[None]["S"] - out[10.0]["S"]).max() < 5e-3

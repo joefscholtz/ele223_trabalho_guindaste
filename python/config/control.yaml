@@ -4,6 +4,7 @@ poles:
   omega_p: 3.0       # rad/s: polo de posicao e de cada integrador (multiplo)
 schedule:
   points: 37         # pontos da grade de l (interpolacao linear dos ganhos)
+  rate_hz: 1000.0    # taxa de amostragem do l medido para agendar K(l) e L(l) (ZOH)
 requirements:
   theta_max_deg: 10.0
   load_error_mm: 20.0     # erro maximo da posicao da carga
@@ -23,4 +24,4 @@ antiwindup:
 stress:
   ff_fraction: 0.8        # estresse: T -> lambda T ate max|u_ff| = 0.8 sat, por eixo
 observer:
-  alphas: [2.0, 5.0, 10.0]  # varredura: polos do observador = alpha * polos de MF da planta
+  alphas: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]  # varredura: polos do observador = alpha * polos de MF da planta

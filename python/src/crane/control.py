@@ -151,9 +151,14 @@ class Observer:
         w = float(np.clip((l - g[i]) / (g[i + 1] - g[i]), 0.0, 1.0))
         return (1 - w) * self.table[axis][i] + w * self.table[axis][i + 1]
 
-    def derivative(self, sh: np.ndarray, s: np.ndarray, f: np.ndarray) -> np.ndarray:
-        """d(xh)/dt no mesmo arranjo de s; s so fornece as medidas (x, y, l)."""
-        p, l = self.p, s[7]
+    def derivative(self, sh: np.ndarray, s: np.ndarray, f: np.ndarray,
+                   l_sched: float | None = None) -> np.ndarray:
+        """d(xh)/dt no mesmo arranjo de s; s so fornece as medidas (x, y, l).
+
+        l_sched: l amostrado usado em A(l) e L(l) (padrao: l medido continuo).
+        """
+        p = self.p
+        l = s[7] if l_sched is None else l_sched
         dsh = np.zeros(10)
         for j, axis in enumerate(AXES):
             idx = IDS[axis]
@@ -259,13 +264,15 @@ def control_law(spec: Spec, gains: Gains, p: Plant, refs: Refs, k: int,
 def simulate(p: Plant, refs: Refs, s0: np.ndarray, *, spec: Spec | None = None,
              gains: Gains | None = None, mode: str = "closed",
              f_max: np.ndarray | None = None, t_track: float | None = None,
-             observer: Observer | None = None) -> dict:
+             observer: Observer | None = None, sched_rate: float | None = None) -> dict:
     """mode: 'closed' (realimentacao), 'ff' (feedforward puro) ou 'open' (u = 0).
 
     f_max: limites |f| por eixo (x, y, l); a planta recebe sat(u). F guarda o
     esforco aplicado e U o comandado. t_track: Tt do anti-windup (None: desligado).
     observer: realimenta a estimativa (xh(0) = repouso) em vez do estado medido;
     Shat guarda a estimativa.
+    sched_rate: taxa (Hz) com que o l medido e amostrado (ZOH) para agendar K(l), L(l)
+    e o A(l) do observador; None: a cada avaliacao do integrador.
     """
     t = refs.t
     dt = t[1] - t[0]
@@ -277,14 +284,22 @@ def simulate(p: Plant, refs: Refs, s0: np.ndarray, *, spec: Spec | None = None,
     U = np.zeros((len(t), 3))
     lim = np.full(3, np.inf) if f_max is None else np.asarray(f_max, dtype=float)
     na = 10 + 3 * n_int
+    every = 0 if sched_rate is None else 2 * max(1, int(round(1.0 / (sched_rate * dt))))
+    held = {"k": -1, "l": float(s0[7])}
 
     def fun(ti, z):
         k = int(round(ti / (dt / 2)))
         s, xa = z[:10], z[10:na].reshape(3, n_int)
         sh = z[na:] if observer else s
+        if every == 0:
+            l_s = s[7]
+        else:
+            if k % every == 0 and k >= held["k"]:   # 1o estagio do RK4 sobrescreve o 4o
+                held["k"], held["l"] = k, float(s[7])
+            l_s = held["l"]
         if mode == "closed":
             f, dxa = control_law(spec, gains, p, refs, k, sh, xa,
-                                 None if f_max is None else lim, t_track, l_meas=s[7])
+                                 None if f_max is None else lim, t_track, l_meas=l_s)
         else:
             f, dxa = (refs.UFF[k] if mode == "ff" else hold), np.zeros((3, n_int))
         fs = np.clip(f, -lim, lim)
@@ -292,7 +307,7 @@ def simulate(p: Plant, refs: Refs, s0: np.ndarray, *, spec: Spec | None = None,
             U[k // 2], F[k // 2] = f, fs
         out = [dynamics(s, fs, p), dxa.ravel()]
         if observer:
-            out.append(observer.derivative(sh, s, fs))
+            out.append(observer.derivative(sh, s, fs, l_s))
         return np.concatenate(out)
 
     z0 = [s0, xa0.ravel()] + ([sh0] if observer else [])

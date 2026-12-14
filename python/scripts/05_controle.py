@@ -74,7 +74,11 @@ write_table("controle_rampa", ["Eixo", "$v$ (m/s)", r"$\tau$ (s)", "Integral (mm
                                "Integral dupla (mm)", "atende"], rows, tag)
 
 # ------------------------------------------------------------ trajetoria
-macros = {}
+sch = cc["schedule"]
+macros = {"ctrl-sched_pontos": sch["points"], "ctrl-sched_rate": sch["rate_hz"],
+          "ctrl-sched_dl": 1000 * (p.l_max - p.l_min) / (sch["points"] - 1)}
+print(f"\nagendamento: {sch['points']} pontos em l (dl = {macros['ctrl-sched_dl']:.1f} mm),"
+      f" interpolacao linear, l amostrado a {sch['rate_hz']:g} Hz")
 lam_stress = stress_lambda(traj_for, p, f_max, cc["stress"]["ff_fraction"])
 tr = traj_for(lam_stress)
 acc = tr.sample(np.linspace(0, tr.total, 4000))[:, 2, :2]
@@ -123,7 +127,8 @@ for scen, lam in (("nominal", 1.0), ("estresse", lam_stress)):
     record(scen, "ffpuro", simulate(p, refs, s0, mode="ff", f_max=f_max))
     for name, spec in SPECS.items():
         record(scen, name, simulate(p, refs, s0, spec=spec, gains=gains[name], f_max=f_max,
-                                    t_track=t_track))
+                                    t_track=t_track,
+                                    sched_rate=cc["schedule"]["rate_hz"]))
 
 # -------------------------------------------------------------- regulacao
 rg = cc["regulation"]
@@ -135,7 +140,8 @@ reg = {}
 for name, kw in (("ma", dict(mode="open")),
                  ("int", dict(spec=SPECS["int"], gains=gains["int"])),
                  ("int2", dict(spec=SPECS["int2"], gains=gains["int2"]))):
-    res = simulate(p, refs, s0r, f_max=f_max, t_track=t_track, **kw)
+    res = simulate(p, refs, s0r, f_max=f_max, t_track=t_track,
+                   sched_rate=cc["schedule"]["rate_hz"], **kw)
     ts = settling_time(res["t"], res["S"][:, 5:], rg["settle_deg"])
     reg[name] = res
     macros[f"ctrl_regulacao_{name}-t_acom"] = ts
