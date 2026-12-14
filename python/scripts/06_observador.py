@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from crane.config import config_hash, load, load_plant
+from crane.config import config_hash, force_limits, load, load_plant
 from crane.control import (DEG, SPECS, Gains, Observer, hold_refs, metrics, observer_poles,
                            settling_time, simulate, stress_lambda, trajectory_refs)
 from crane.export import out_path, write_csv, write_metric_macros, write_table
@@ -21,12 +21,12 @@ p = load_plant()
 sc = load("scenario")
 tc = load("trajectory", ("limits", "timing", "trapezoid_beta"))
 sim = load("sim")
-cc = load("control", ("poles", "schedule", "regulation", "saturation", "antiwindup", "stress",
+cc = load("control", ("poles", "schedule", "regulation", "antiwindup", "stress",
                       "observer"))
 tag = config_hash("plant", "scenario", "trajectory", "sim", "control")
 zeta, wp = cc["poles"]["zeta"], cc["poles"]["omega_p"]
 dt, settle, pts = sim["dt"], sim["settle_after_stop"], cc["schedule"]["points"]
-f_max = np.array([cc["saturation"][k] for k in ("fx", "fy", "fl")])
+f_max = force_limits()
 t_track = cc["antiwindup"]["t_track"]
 alphas = cc["observer"]["alphas"]
 alpha = cc["observer"]["alpha"]
@@ -35,7 +35,7 @@ chosen = f"a{alpha:g}"
 rg = cc["regulation"]
 
 way = plan(sc, p.l_min, p.l_max)
-T = durations(way, p, tc)
+T = durations(way, p, tc, force_limits())
 traj_for = lambda lam: Trajectory(way, T * lam, "poly7", tc["trapezoid_beta"])
 lam_stress = stress_lambda(traj_for, p, f_max, cc["stress"]["ff_fraction"])
 spec = SPECS["ffint"]

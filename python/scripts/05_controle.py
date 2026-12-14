@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from crane.config import config_hash, load, load_plant
+from crane.config import config_hash, force_limits, load, load_plant
 from crane.control import (DEG, LABELS, SPECS, Gains, desired_poles, ff_peak, hold_refs, lag_time,
                            metrics, ramp_error, settling_time, simulate, stress_lambda,
                            trajectory_refs)
@@ -23,16 +23,16 @@ p = load_plant()
 sc = load("scenario")
 tc = load("trajectory", ("limits", "timing", "trapezoid_beta", "stress"))
 sim = load("sim")
-cc = load("control", ("poles", "schedule", "requirements", "regulation", "saturation",
+cc = load("control", ("poles", "schedule", "requirements", "regulation",
                       "antiwindup", "stress"))
 tag = config_hash("plant", "scenario", "trajectory", "sim", "control")
 zeta, wp, req = cc["poles"]["zeta"], cc["poles"]["omega_p"], cc["requirements"]
 dt, settle = sim["dt"], sim["settle_after_stop"]
-f_max = np.array([cc["saturation"][k] for k in ("fx", "fy", "fl")])
+f_max = force_limits()
 t_track = cc["antiwindup"]["t_track"]
 
 way = plan(sc, p.l_min, p.l_max)
-T = durations(way, p, tc)
+T = durations(way, p, tc, force_limits())
 traj_for = lambda lam: Trajectory(way, T * lam, "poly7", tc["trapezoid_beta"])
 gains = {n: Gains(p, zeta, wp, s.n_int, cc["schedule"]["points"]) for n, s in SPECS.items()}
 

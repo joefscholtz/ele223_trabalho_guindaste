@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from crane.config import config_hash, load, load_plant
+from crane.config import config_hash, force_limits, load, load_plant
 from crane.export import out_path, write_csv, write_metric_macros, write_table
 from crane.nl_model import dynamics, inverse_dynamics, load_position, pendulum_dynamics
 from crane.planner import clearance, plan
@@ -22,7 +22,7 @@ tc = load("trajectory", ("limits", "timing", "trapezoid_beta", "stress"))
 sim = load("sim")
 tag = config_hash("plant", "scenario", "trajectory", "sim")
 way = plan(sc, p.l_min, p.l_max)
-T = durations(way, p, tc)
+T = durations(way, p, tc, force_limits())
 beta = tc["trapezoid_beta"]
 DEG = 180 / np.pi
 print("duracoes [s]:", T, " total:", round(T.sum(), 1))

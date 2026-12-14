@@ -12,3 +12,6 @@ cable:             # m
   l_min: 0.1
   l_max: 1.0
   l0: 0.55
+actuators:         # Tese (Tab. 10): f = Ka V_a, com |V_a| <= v_max
+  Ka: [31.05, 33.32, 8.22]   # N/V, eixos x, y, l
+  v_max: 23.0                # V

@@ -163,3 +163,15 @@ def test_schedule_rate_holds_l_and_matches_continuous():
     assert np.abs(out[None]["S"] - out[1000.0]["S"]).max() < 1e-4
     assert np.abs(out[None]["F"] - out[10.0]["F"]).max() > 1.0      # o ZOH age de fato
     assert np.abs(out[None]["S"] - out[10.0]["S"]).max() < 5e-3
+
+
+def test_durations_respect_force_fraction():
+    from crane.config import force_limits
+    from crane.trajectory import durations, ff_peak
+    tc = load("trajectory")
+    fm = force_limits()
+    assert np.allclose(fm, [31.05 * 23, 33.32 * 23, 8.22 * 23])
+    way = np.array([[0.1, 0.1, 0.85], [0.1, 0.1, 0.7], [0.6, 0.4, 0.7]])
+    T = durations(way, p, tc, fm)
+    tr = Trajectory(way, T, "poly7", tc["trapezoid_beta"])
+    assert np.all(ff_peak(tr, p) <= tc["limits"]["force_fraction"] * fm + 1e-6)

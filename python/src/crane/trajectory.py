@@ -9,8 +9,13 @@ from .config import Plant
 from .profiles import PROFILES, evaluate, peak_constants
 
 
-def durations(way: np.ndarray, p: Plant, tc: dict) -> np.ndarray:
-    """T de cada trecho: o mesmo para os tres perfis (usa o mais exigente)."""
+def durations(way: np.ndarray, p: Plant, tc: dict,
+              f_max: np.ndarray | None = None) -> np.ndarray:
+    """T de cada trecho: o mesmo para os tres perfis (usa o mais exigente).
+
+    Regras cinematicas (v, a, periodos pendulares) e, com f_max, a de esforco:
+    T cresce ate max|u_ff| (grau 7) <= limits.force_fraction * f_max no trecho.
+    """
     beta = tc["trapezoid_beta"]
     cv, ca = np.max([peak_constants(k, beta) for k in PROFILES], axis=0)
     lim, tim = tc["limits"], tc["timing"]
@@ -26,8 +31,19 @@ def durations(way: np.ndarray, p: Plant, tc: dict) -> np.ndarray:
         else:
             t = max(cv * dl / lim["v_l"], np.sqrt(ca * dl / lim["a_l"]),
                     tim["t_min_l"])
-        T.append(np.ceil(t * 10) / 10)
+        t = np.ceil(t * 10) / 10
+        if f_max is not None:
+            cap = lim["force_fraction"] * np.asarray(f_max)
+            seg = lambda T_: Trajectory(np.array([a, b]), np.array([T_]), "poly7", beta)
+            while np.any(ff_peak(seg(t), p, 600) > cap):
+                t = round(t + 0.1, 1)
+        T.append(t)
     return np.array(T)
+
+
+def ff_peak(traj, p: Plant, n: int = 3000) -> np.ndarray:
+    """max |u_ff| por eixo ao longo da trajetoria."""
+    return np.abs([feedforward(traj(ti), p)[0] for ti in np.linspace(0, traj.total, n)]).max(0)
 
 
 @dataclass

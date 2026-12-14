@@ -54,3 +54,10 @@ class Plant:
 def load_plant() -> Plant:
     d = load("plant", ("masses", "damping", "gravity", "cable"))
     return Plant(**d["masses"], **d["damping"], g=d["gravity"], **d["cable"])
+
+
+def force_limits() -> "np.ndarray":
+    """|f| maximo por eixo (x, y, l) = Ka * v_max (plant.yaml: actuators)."""
+    import numpy as np
+    a = load("plant", ("actuators",))["actuators"]
+    return np.asarray(a["Ka"], dtype=float) * float(a["v_max"])

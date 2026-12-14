@@ -1,7 +1,7 @@
 # Ponte rolante: modelos, malha aberta, cenário, trajetórias, controle e observador
 
     uv sync
-    uv run python scripts/run_all.py   # cerca de 4 min
+    uv run python scripts/run_all.py   # cerca de 8 min
     uv run pytest
 
 | script | faz |

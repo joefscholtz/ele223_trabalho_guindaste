@@ -9,20 +9,16 @@ requirements:
   theta_max_deg: 10.0
   load_error_mm: 20.0     # erro maximo da posicao da carga
   ramp_error_mm: 20.0     # erro constante em rampa
-  ramp_speed_xy: 0.25     # m/s
-  ramp_speed_l: 0.15      # m/s
+  ramp_speed_xy: 0.15     # m/s (pico de y na trajetoria nominal, limitado por Ka*v_max)
+  ramp_speed_l: 0.06      # m/s (idem, eixo l)
 regulation:
   theta0_deg: 3.0         # balanco inicial em theta_x e theta_y
   horizon: 15.0           # s
   settle_deg: 0.3         # limiar de acomodacao de |theta|
-saturation:              # |f| maximo aplicado a planta, por eixo
-  fx: 1000.0              # N
-  fy: 1500.0              # N
-  fl: 800.0               # N (inclui a compensacao de gravidade)
 antiwindup:
   t_track: 0.333          # s, Tt do back-calculation = 1/omega_p (null: desligado)
 stress:
-  ff_fraction: 0.8        # estresse: T -> lambda T ate max|u_ff| = 0.8 sat, por eixo
+  ff_fraction: 0.95       # estresse: T -> lambda T ate max|u_ff| = 0.95 sat, por eixo
 observer:
   alpha: 3.5               # escolhido: compromisso acomodacao x esforco maximo
   alphas: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]  # varredura: polos do observador = alpha * polos de MF da planta

@@ -22,7 +22,7 @@ from .lti_models import axis_matrices
 from .nl_model import dynamics, load_position
 from .planner import clearance
 from .simulate import rk4
-from .trajectory import feedforward
+from .trajectory import feedforward, ff_peak  # noqa: F401 (reexporta)
 
 IDS = {"x": [0, 3, 5, 8], "y": [1, 4, 6, 9], "l": [2, 7]}
 POS = {"x": 2, "y": 2, "l": 1}      # indice da posicao no subsistema
@@ -369,11 +369,6 @@ def ramp_error(spec: Spec, axis: str, p: Plant, l: float, zeta: float, wp: float
 
 
 # ---------------------------------------------------------------- estresse
-def ff_peak(traj, p: Plant, n: int = 3000) -> np.ndarray:
-    """max |u_ff| por eixo ao longo da trajetoria."""
-    return np.abs([feedforward(traj(ti), p)[0] for ti in np.linspace(0, traj.total, n)]).max(0)
-
-
 def stress_lambda(traj_for, p: Plant, f_max: np.ndarray, fraction: float) -> float:
     """Menor lambda (T -> lambda T) com max |u_ff| <= fraction * f_max em todos os eixos."""
     fits = lambda lam: np.all(ff_peak(traj_for(lam), p) <= fraction * f_max)
