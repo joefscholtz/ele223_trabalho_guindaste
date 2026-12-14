@@ -34,7 +34,7 @@ def figure(name, header, cases, layout, tend, legend_cols):
     bottom = {c: max(r for r in range(rows) if layout[r][c]) for c in range(2)}
     out = [header, r"\begin{tikzpicture}", r"\begin{groupplot}[res,",
            f"    group style={{group size=2 by {rows}, horizontal sep=1.45cm, vertical sep=0.22cm}},",
-           f"    width=0.555\\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax={tend},",
+           f"    width=0.51\\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax={tend},",
            r"    ylabel style={font=\scriptsize, yshift=-2pt}]"]
     # legenda unica: no ultimo painel da coluna 1, centralizada sob as duas colunas
     leg_at = (bottom[0], 0)

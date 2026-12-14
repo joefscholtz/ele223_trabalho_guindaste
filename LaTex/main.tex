@@ -108,7 +108,7 @@ De forma mais exaustiva, o presente trabalho será estruturado a partir das segu
   \item Por fim, obter uma formulação em espaço de estados e realizar análises do comportamento do sistema em forma LPV e em aproximações LTI.
 \end{enumerate}
 
-\section{Modelagem do sistema}
+\section{Modelagem do sistema}\label{sec:modelagem}
 
 Uma ponte rolante, representada na Figura \ref{fig:crane_tikz} , pode ser vista como o seguinte conjunto de estruturas: 
 
@@ -968,6 +968,7 @@ Abaixo são calculadas as funções de transferência $G(s) = \mathbf{C}(s\mathb
 Conforme fundamentado, como o componente de $\mathbf{g}_0$ atrelado ao grau de liberdade $x$ é nulo ($\mathbf{g}_{0x} = 0$), a dinâmica de malha aberta origina a seguinte função de transferência:
 \begin{equation}
     G_x(s) = \frac{X(s)}{F_x(s)} = \frac{0{,}006749 s^2 + 0{,}1204}{s^4 + 16{,}71 s^3 + 18{,}54 s^2 + 298 s}
+    \label{eq:Gx}
 \end{equation}
 
 \subsubsection{Subsistema do Carro}
@@ -989,11 +990,13 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 % ==========================================================================================
 % T2: as figuras ficam em figs/*.tex e as tabelas/macros em ../python/out/tex (geradas pelos
-% scripts 01 a 06). Marcadores [TEXTO] indicam o que ainda sera escrito.
+% scripts 01 a 06).
 % ==========================================================================================
-\section{Resposta do Sistema em Malha Aberta}
+\section{Resposta do Sistema em Malha Aberta}\label{sec:malha_aberta}
 
-[TEXTO: introdução da seção; simulação dos três modelos (NL, qLPV e LTI) a partir do mesmo esforço e da mesma condição inicial, conforme o diagrama da Figura \ref{fig:blocos_ma}; ``malha aberta'' designa estritamente $\delta\mathbf f = 0$ com $\mathbf x_0 \neq 0$, ou degrau de esforço.]
+Nesta seção, avalia-se o comportamento do sistema em malha aberta a partir da simulação dos três modelos desenvolvidos anteriormente: o modelo não linear (NL) da Equação \ref{eq:matricial_euler_lagrange}; o modelo quasi-LPV (qLPV), em que as matrizes de estado são atualizadas com o valor instantâneo de $l$; e o modelo LTI, com as matrizes fixadas no ponto de operação $l_0 = 0{,}55$ \si{m}. Conforme o diagrama da Figura \ref{fig:blocos_ma}, os três modelos são submetidos ao mesmo esforço e partem da mesma condição inicial, de modo que as diferenças observadas nas respostas podem ser atribuídas unicamente às aproximações adotadas em cada um deles. Os modelos NL e qLPV são integrados numericamente pelo método de Runge-Kutta de quarta ordem com passo de $1$ \si{ms}, enquanto a resposta do modelo LTI é obtida de forma analítica a partir da forma canônica modal.
+
+Vale destacar que, neste trabalho, o termo malha aberta é empregado de forma estrita: o esforço aplicado é nulo em torno do equilíbrio ($\delta\mathbf f = \mathbf 0$) com condição inicial não nula, ou é um degrau de esforço, sem nenhuma informação sobre a trajetória desejada. O caso em que o esforço é calculado a partir da trajetória, porém sem realimentação, é tratado separadamente na Seção \ref{sec:trajetoria} e é denominado feedforward puro (FF puro).
 
 \begin{figure}[H]
   \centering
@@ -1004,7 +1007,15 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Resposta temporal à entrada zero para diferentes condições iniciais}
 
-[TEXTO: $\delta\mathbf f = 0$ (isto é, $f_x=f_y=0$, $f_l=-mg$) e $\theta_x(0)=\theta_y(0)=\theta_0$; solução analítica pela forma modal; frequência e amortecimento dos polos complexos em função de $l$; divergência NL $\times$ linear com a amplitude.]
+Para a resposta à entrada zero, adota-se $\delta\mathbf f = \mathbf 0$, isto é, $f_x = f_y = 0$ e $f_l = -mg$, de forma que o esforço de içamento apenas sustenta a carga, e impõe-se um ângulo inicial $\theta_x(0) = \theta_y(0) = \theta_0$, com as demais variáveis em repouso. No modelo LTI, a solução é dada de forma fechada a partir da forma canônica modal como
+\begin{equation}
+  \mathbf x(t) = \mathbf V e^{\mathbf\Lambda t}\mathbf V^{-1}\mathbf x_0,
+\end{equation}
+\noindent de modo que cada modo evolui de forma independente segundo o seu autovalor. Foram simulados os casos L1 a L6, que combinam $\theta_0 = 5^\circ$ (L1 a L3) e $\theta_0 = 30^\circ$ (L4 a L6) com $l = 0{,}20$; $0{,}55$ e $0{,}90$ \si{m}, respectivamente. O ângulo $\theta_x$ resultante é apresentado na Figura \ref{fig:ma_livre}, e o erro RMS dos modelos linearizados em relação ao NL nas Tabelas \ref{tab:ma_rmse_x} a \ref{tab:ma_rmse_l}.
+
+Como $l$ permanece constante nesses ensaios, os modelos qLPV e LTI coincidem, e a comparação relevante é entre os modelos linearizados e o NL. A resposta é dominada pelos polos complexos de cada subsistema, cuja frequência natural se aproxima de $\omega_0(l) = \sqrt{g(M_x+m)/(M_x l)}$: para $l = 0{,}20$; $0{,}55$ e $0{,}90$ \si{m}, os polos complexos do subsistema da Ponte são $-0{,}049 \pm 7{,}02j$, $-0{,}020 \pm 4{,}23j$ e $-0{,}012 \pm 3{,}30j$, o que corresponde a períodos de oscilação de $0{,}89$; $1{,}49$ e $1{,}90$ \si{s}. O amortecimento, por sua vez, é muito baixo, com fator de amortecimento entre $0{,}004$ e $0{,}007$, já que provém apenas da reação da carga sobre o atrito viscoso da Ponte, e diminui com o aumento de $l$. Na prática, uma oscilação da carga em malha aberta persiste por vários minutos.
+
+Para $\theta_0 = 5^\circ$, as três curvas são praticamente indistinguíveis, com erro RMS do ângulo entre $0{,}18^\circ$ e $0{,}34^\circ$. Para $\theta_0 = 30^\circ$, a aproximação $\sin(\theta) \approx \theta$ deixa de ser válida e o período do pêndulo não linear passa a ser maior que o previsto pelo modelo linear. A diferença de fase se acumula ao longo do tempo, e o erro RMS do ângulo chega a valores entre $13^\circ$ e $27^\circ$, da mesma ordem de grandeza da própria amplitude da oscilação. No eixo $l$, os casos L4 a L6 apresentam erros de até $32$ \si{mm}, uma vez que no modelo NL a tração do cabo depende de $\cos(\theta)$ e de $\dot\theta^2$, termos desprezados na linearização. É notável, portanto, que a validade dos modelos linearizados está condicionada à hipótese de ângulos pequenos, o que reforça a necessidade de que o sistema de controle mantenha $|\theta|$ limitado.
 
 \begin{figure}[!t]
   \centering
@@ -1015,7 +1026,11 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Resposta temporal ao estado zero para referências de interesse}
 
-[TEXTO: degraus de esforço em torno do equilíbrio; integrador nos eixos $x$, $y$ e $l$ (rampa em regime); degrau de içamento com ângulo inicial, em que o qLPV acompanha a variação de $l$ e o LTI não.]
+Para a resposta ao estado zero, o sistema parte do repouso no equilíbrio ($\theta_x = \theta_y = 0$, $l = l_0$) e é submetido a degraus de esforço em torno de $\mathbf f_0 = [0\quad 0\quad -mg]^T$: um degrau de $100$ \si{N} em $f_x$ (caso D1), um degrau de $100$ \si{N} em $f_y$ (D2) e degraus de $+20$ \si{N} e $-20$ \si{N} em $f_l$ (D3 e D4). Tais referências foram escolhidas por representarem o modo de operação mais simples de uma ponte rolante, em que o operador aciona cada eixo de forma independente.
+
+Conforme a Figura \ref{fig:ma_degrau}, a resposta das três juntas a um degrau de esforço é, em regime, uma rampa, consequência do autovalor nulo presente em cada subsistema. A velocidade de regime é limitada apenas pelo atrito viscoso, $\dot x_{ss} = \delta f_x/D_x$, e resulta em $40{,}4$ \si{mm/s} para a Ponte, $25{,}0$ \si{mm/s} para o Carro e $6{,}9$ \si{mm/s} para o içamento. Do ponto de vista entrada-saída, cada eixo se comporta como um integrador em série com um polo real rápido, cujas constantes de tempo ($60$, $39$ e $48$ \si{ms}) são muito inferiores ao período de oscilação da carga. Por esse motivo, o ângulo excitado pelo degrau permanece pequeno, com máximo de $0{,}96^\circ$ em D1 e $0{,}61^\circ$ em D2, e o erro entre os três modelos nos casos D1 a D4 é desprezível.
+
+O efeito da variação de $l$ é avaliado nos ensaios de içamento com ângulo inicial (casos I1 e I2), em que um degrau de $+20$ \si{N} ($-20$ \si{N}) em $f_l$ desce (sobe) a carga enquanto ela oscila a partir de $\theta_0 = 5^\circ$. Na Figura \ref{fig:ma_icando}, o comprimento do cabo passa de $0{,}55$ para cerca de $0{,}76$ \si{m} em $30$ \si{s}, e a frequência de oscilação diminui ao longo do ensaio nos modelos NL e qLPV, enquanto o modelo LTI mantém a frequência correspondente a $l_0$. Como resultado, o erro RMS do ângulo é de $3{,}08^\circ$ no modelo LTI contra $0{,}49^\circ$ no qLPV (Tabela \ref{tab:ma_rmse_x}). Ou seja, o modelo qLPV captura corretamente a dependência paramétrica em $l$, o que motiva o agendamento dos ganhos em $l$ adotado nas Seções \ref{sec:controle} e \ref{sec:observador}.
 
 \begin{figure}[H]
   \centering
@@ -1052,7 +1067,7 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
   \begin{adjustbox}{max width=\linewidth}\input{\texd{malha_aberta_rmse_l}}\end{adjustbox}
 \end{table}
 
-\subsection{Estabilidade, controlabilidade e observabilidade}
+\subsection{Estabilidade, controlabilidade e observabilidade}\label{sec:estabilidade}
 
 Como $\mathbf A(l)$ é bloco-diagonal nos subsistemas $\Gamma_x$, $\Gamma_y$ e $\Gamma_l$, as três propriedades podem ser verificadas em cada subsistema separadamente. Os subsistemas da Ponte e do Carro têm a mesma estrutura, de modo que basta analisar $\Gamma_x$; os resultados valem para $\Gamma_y$ com $M_y$ e $D_y$ no lugar de $M_x$ e $D_x$. Mostra-se a seguir que as propriedades valem para todo $l > 0$, e não apenas nos pontos do intervalo de operação.
 
@@ -1091,13 +1106,15 @@ Com a posição da junta como saída, $\mathbf C_x = [0\ \ 0\ \ 1\ \ 0]$, a matr
 \end{equation}
 com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$ e é não nulo sempre que $m > 0$. Para o içamento, $\boldsymbol{\mathcal O}_l = \left[\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\right]$, com determinante $-1$. Portanto, todos os subsistemas são controláveis e observáveis para todo $l > 0$. Em particular, o ângulo $\theta_x$ pode ser estimado apenas a partir da medida de $x$, e isso só é possível porque a carga tem massa ($m > 0$): é a reação da carga sobre a Ponte que torna o ângulo visível na posição.
 
-\section{Geração de Trajetória de Referência}
+\section{Geração de Trajetória de Referência}\label{sec:trajetoria}
 
-[TEXTO: motivação; a trajetória é a referência de todos os resultados em malha fechada.]
+Todos os resultados em malha fechada deste trabalho são obtidos sobre uma mesma tarefa de transporte, em que a carga deve ser levada de um ponto inicial a um ponto final do espaço de trabalho desviando de obstáculos. Para tanto, a geração da referência é dividida em três etapas: o planejamento de um caminho geométrico livre de colisões; a atribuição de um perfil temporal a esse caminho; e o cálculo dos estados e esforços de referência compatíveis com a dinâmica do sistema. Esta última etapa, como será visto, é a que efetivamente permite que a carga siga o caminho sem oscilação residual.
 
 \subsection{Cenário e caminho}
 
-[TEXTO: área de trabalho de $1{,}0 \times 0{,}5$ \si{m}; duas caixas, uma baixa (exige içar a carga) e uma alta junto à parede (exige contornar em $y$); obstáculos inflados pelo raio da carga; A* em grade 3D e simplificação para os vértices; $x$ e $y$ movem-se juntos e $l$ separadamente.]
+O espaço de trabalho considerado tem dimensões de $1{,}0 \times 0{,}5$ \si{m} no plano $XY$, com o piso em $z = -1{,}0$ \si{m}, e contém duas caixas, representadas na Figura \ref{fig:cenario}: uma caixa baixa, que ocupa toda a largura do eixo $Y$ e obriga a carga a ser içada para passar por cima dela; e uma caixa alta junto à parede ($y < 0{,}25$ \si{m}), que obriga a carga a contorná-la pelo eixo $Y$. A carga parte de $(x, y, l) = (0{,}08;\ 0{,}10;\ 0{,}85)$ e deve chegar a $(0{,}92;\ 0{,}10;\ 0{,}85)$, em metros.
+
+Os obstáculos são inflados por uma folga que considera o raio da carga ($40$ \si{mm}), o deslocamento horizontal de uma oscilação de até $0{,}1$ \si{rad} e um erro de seguimento de $20$ \si{mm}. O caminho é então obtido pelo algoritmo A* em uma grade tridimensional $(x, y, l)$ com resolução de $25$ \si{mm}, em que se atribui um custo adicional à alternância entre movimentos no plano $XY$ e movimentos de içamento. Desta forma, o caminho resultante separa os movimentos horizontais, em que $x$ e $y$ se movem juntos, dos movimentos de içamento, em que $l$ varia com a Ponte e o Carro parados. Por fim, o caminho é simplificado para os seus vértices, resultando em cinco trechos: a subida da carga até $l = 0{,}675$ \si{m}, três trechos horizontais e a descida final. Essa separação é conveniente para os modelos adotados, uma vez que o modelo linearizado pressupõe $l$ constante ou lentamente variável enquanto o carro se movimenta. A menor distância entre a carga e os obstáculos ao longo da trajetória nominal é de $35$ \si{mm}.
 
 \begin{figure}[H]
   \centering
@@ -1108,7 +1125,18 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
 
 \subsection{Perfil temporal}
 
-[TEXTO: trapézio, quíntico e polinômio de grau 7, $s(\tau)=35\tau^4-84\tau^5+70\tau^6-20\tau^7$; continuidade até o jerk; ângulo residual por perfil.]
+Cada trecho entre dois vértices consecutivos $\mathbf p_k$ e $\mathbf p_{k+1}$ é percorrido como um movimento de repouso a repouso dado por
+\begin{equation}
+  \mathbf p(t) = \mathbf p_k + s(\tau)\left(\mathbf p_{k+1} - \mathbf p_k\right), \quad \tau = \frac{t - t_k}{T_k} \in [0, 1],
+\end{equation}
+\noindent onde $T_k$ é a duração do trecho e $s(\tau)$ é um perfil normalizado com $s(0) = 0$ e $s(1) = 1$. Foram comparados três perfis: o trapezoidal de velocidade, com aceleração constante por partes; o polinômio de grau 5 (quíntico), $s(\tau) = 10\tau^3 - 15\tau^4 + 6\tau^5$, que impõe velocidade e aceleração nulas nos extremos; e o polinômio de grau 7
+\begin{equation}
+  s(\tau) = 35\tau^4 - 84\tau^5 + 70\tau^6 - 20\tau^7,
+  \label{eq:poly7}
+\end{equation}
+\noindent que impõe também jerk nulo nos extremos. Em outras palavras, o perfil trapezoidal tem aceleração descontínua, o quíntico tem jerk descontínuo e o de grau 7 é contínuo até o jerk.
+
+A Figura \ref{fig:perfis} apresenta o ângulo $\theta_x$ obtido no modelo NL quando as juntas seguem exatamente cada um dos perfis. É notável que a suavidade do perfil, por si só, não elimina a oscilação: o ângulo residual após a parada é de $1{,}73^\circ$ para o trapezoidal, $0{,}61^\circ$ para o quíntico e $1{,}40^\circ$ para o de grau 7. Isso ocorre porque o perfil é imposto à junta, e não à carga, que reage às acelerações do carro como um pêndulo pouco amortecido. A escolha do polinômio de grau 7 se justifica na etapa seguinte, quando o perfil passa a ser imposto à posição da carga.
 
 \begin{figure}[H]
   \centering
@@ -1119,11 +1147,38 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
 
 \subsection{Feedforward por planicidade diferencial}
 
-[TEXTO: posição da carga como saída plana; $\theta_r = -\ddot p/g$, $x_r = p + l\ddot p/g$; expressão de $u_{ff}$ e de $\mathbf x_{ref}$; esforço de içamento com compensação de $-mg$.]
+Um sistema é dito diferencialmente plano quando existe uma saída, denominada saída plana, tal que todos os estados e entradas podem ser escritos como funções algébricas dessa saída e de um número finito de suas derivadas. Nos subsistemas da Ponte e do Carro, a posição horizontal da carga é uma saída plana do modelo linearizado. Seja $p$ a posição da carga no eixo $X$, que, para ângulos pequenos, é dada pela Equação \ref{eq:mass_position} como $p = x + l\theta_x$. Substituindo $\ddot x + l\ddot\theta_x = \ddot p$ na equação do ângulo do modelo linearizado, $l\ddot\theta_x + \ddot x + g\theta_x = 0$, obtém-se diretamente
+\begin{equation}
+  \theta_{x,r} = -\frac{\ddot p}{g}, \qquad x_r = p - l\,\theta_{x,r} = p + \frac{l}{g}\ddot p,
+\end{equation}
+\noindent e, com $l$ constante durante os trechos horizontais, as velocidades de referência $\dot x_r = \dot p + \frac{l}{g}\dddot p$ e $\dot\theta_{x,r} = -\frac{1}{g}\dddot p$. Substituindo essas expressões na equação da Ponte, $(M_x+m)\ddot x + D_x\dot x + ml\ddot\theta_x = f_x$, chega-se ao esforço de feedforward
+\begin{equation}
+  u_{ff,x} = (M_x + m)\ddot p + D_x\dot p + \frac{l}{g}\left(M_x\, p^{(4)} + D_x\dddot p\right),
+  \label{eq:uff}
+\end{equation}
+\noindent e analogamente para o eixo $Y$. Para o içamento, a própria junta é a saída plana, e
+\begin{equation}
+  u_{ff,l} = (M_l + m)\ddot l + D_l\dot l - mg,
+\end{equation}
+\noindent em que o termo $-mg$ compensa o peso da carga.
+
+Desta forma, impondo o perfil temporal à posição da carga, e não à junta, o bloco de cálculo da referência da Figura \ref{fig:blocos_mf} fornece tanto o vetor de estados de referência $\mathbf x_{ref,x} = [\dot x_r\quad \dot\theta_{x,r}\quad x_r\quad \theta_{x,r}]^T$ quanto o esforço $u_{ff}$ que, aplicado ao modelo linearizado, faz a carga seguir exatamente o caminho planejado. Vale notar que a Equação \ref{eq:uff} depende da quarta derivada de $p$, e portanto, para que $u_{ff}$ seja limitado, o jerk de $p$ deve ser contínuo. Isso exclui os perfis trapezoidal e quíntico, e o polinômio de grau 7 da Equação \ref{eq:poly7} é o de menor grau que satisfaz essa condição. De fato, aplicando $u_{ff}$ ao modelo NL sem nenhuma realimentação (FF puro), o ângulo residual na trajetória nominal é nulo com o polinômio de grau 7 (inferior a $0{,}01^\circ$), contra $0{,}05^\circ$ com o quíntico, e o ângulo máximo durante o transporte é de apenas $1{,}18^\circ$.
 
 \subsection{Duração dos trechos}
 
-[TEXTO: regras cinemáticas (velocidade, aceleração, períodos de oscilação) e regra de esforço: cada trecho dura o necessário para que $\max|u_{ff}| \le 0{,}7\,f_{max}$, com $f_{max} = K_a V_{max}$ (Tabela 10 de \cite{thiago2026}: $714$, $766$ e $189$ \si{N}); cenário de estresse com $\max|u_{ff}| = 0{,}95\,f_{max}$.]
+Resta definir a duração $T_k$ de cada trecho. Inicialmente, $T_k$ é escolhido como o menor valor que respeita as seguintes regras cinemáticas:
+\begin{itemize}
+  \item Velocidade máxima de $0{,}25$ \si{m/s} por eixo no plano $XY$ e de $0{,}15$ \si{m/s} no içamento;
+  \item Aceleração máxima de $0{,}3$ \si{m/s^2} no içamento e, no plano $XY$, correspondente a um ângulo de referência de $2^\circ$ ($a_{max} = g\,\theta_{r,max}$);
+  \item Duração mínima de dois períodos de oscilação da carga nos trechos horizontais e de $1$ \si{s} no içamento.
+\end{itemize}
+Em seguida, aplica-se uma regra de esforço: $T_k$ é aumentado em passos de $0{,}1$ \si{s} até que $\max|u_{ff}| \le 0{,}7\,f_{max}$ em cada eixo, reservando $30\%$ da capacidade dos atuadores para a realimentação.
+
+Os limites de esforço $f_{max}$ foram obtidos a partir dos atuadores da plataforma experimental de \cite{thiago2026}, em que o esforço de cada eixo é proporcional à tensão aplicada, $f_i = K_{a,i}V_{a,i}$, com $|V_{a,i}| \le 23$ \si{V} e $K_a = (31{,}05;\ 33{,}32;\ 8{,}22)$ \si{N/V}, o que resulta em $f_{max} = (714;\ 766;\ 189)$ \si{N} para os eixos $x$, $y$ e $l$. A dinâmica elétrica dos atuadores não é modelada, uma vez que as massas e os amortecimentos efetivos da Tabela \ref{tab:and_xor_distributive} já incorporam suas contribuições mecânicas.
+
+A trajetória nominal resultante, apresentada na Figura \ref{fig:trajetoria_ref}, tem duração total de $33{,}4$ \si{s}, com trechos de $14{,}9$; $4{,}8$; $3{,}3$; $4{,}5$ e $5{,}9$ \si{s}, e picos de $u_{ff}$ de $493$, $536$ e $132$ \si{N}, isto é, cerca de $70\%$ dos limites. Vale notar que a subida da carga, que ocupa quase metade do tempo total, é o trecho limitante: no içamento, o feedforward deve vencer simultaneamente o peso da carga e o elevado atrito viscoso ($D_l = 2913{,}24$ \si{Ns/m}), de modo que a velocidade de subida fica limitada a cerca de $(0{,}7 f_{max,l} - mg)/D_l \approx 26$ \si{mm/s}, enquanto na descida o peso auxilia o movimento.
+
+Para avaliar o sistema em condições mais severas, define-se ainda uma trajetória de estresse, obtida comprimindo todas as durações por um fator $\lambda$, $T_k \to \lambda T_k$, até que $\max|u_{ff}| = 0{,}95\,f_{max}$. Isso ocorre para $\lambda = 0{,}80$, com duração total de $26{,}7$ \si{s} e picos de $u_{ff}$ de $590$, $637$ e $180$ \si{N}.
 
 \begin{figure}[H]
   \centering
@@ -1132,17 +1187,62 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
   \label{fig:trajetoria_ref}
 \end{figure}
 
-\section{Projeto de Controlador}
+\section{Projeto de Controlador}\label{sec:controle}
 
-[TEXTO: especificações desejadas: $|\theta| \le 10^\circ$; erro da posição da carga $\le 20$ \si{mm}; erro constante em rampa $\le 20$ \si{mm}; esforço dentro dos limites dos atuadores; projeto por subsistema SISO com ganhos agendados em $l$.]
+O objetivo do sistema de controle é fazer com que a carga siga a trajetória de referência da Seção \ref{sec:trajetoria} sem oscilações excessivas, mesmo diante de condições iniciais desconhecidas e das diferenças entre o modelo linearizado e o NL. Para isso, são adotadas as seguintes especificações:
+\begin{itemize}
+  \item Ângulo da carga limitado a $|\theta_x|, |\theta_y| \le 10^\circ$, de forma a preservar a validade do modelo linearizado, conforme discutido na Seção \ref{sec:malha_aberta};
+  \item Erro da posição da carga em relação à referência de no máximo $20$ \si{mm}, compatível com a folga considerada no planejamento do caminho;
+  \item Erro constante em rampa de no máximo $20$ \si{mm}, avaliado para as velocidades de pico da trajetória nominal ($0{,}15$ \si{m/s} nos eixos $x$ e $y$ e $0{,}06$ \si{m/s} no içamento);
+  \item Esforço de controle dentro dos limites dos atuadores, $|f_i| \le f_{max,i}$.
+\end{itemize}
+Como o modelo linearizado é desacoplado, o projeto é realizado de forma independente para cada subsistema SISO (Ponte, Carro e Içamento), com ganhos agendados no comprimento do cabo $l$.
 
 \subsection{Projetos de controlador}
 
-[TEXTO: alocação de polos (Ackermann) no sistema aumentado; polos: atrito mantido, polos complexos com $\zeta=0{,}7$ e frequência natural $\omega_0(l)$ e polo múltiplo em $-\omega_p$, $\omega_p = 3$ rad/s; controladores Integral, FF + integral e Integral dupla; erro em rampa $e_{ss} = v\tau$; agendamento: grade de \metrica{ctrl-sched_pontos} pontos ($\Delta l = $ \metrica{ctrl-sched_dl} \si{mm}), interpolação linear, $l$ amostrado a \metrica{ctrl-sched_rate} \si{Hz}; saturação e anti-windup por back-calculation, $\dot x_a = e + (\mathrm{sat}(u)-u)/(k_i T_t)$, $T_t = 1/\omega_p$.]
+Em todos os casos, adota-se realimentação de estados completa sobre um sistema aumentado com integradores do erro de posição da junta. Para o subsistema $i \in \{x, y, l\}$, com estados $\mathbf x_i$ e saída $y_i = \mathbf C_i\mathbf x_i$, o estado do integrador é definido como $\dot x_{a,i} = r_i - y_i$, onde $r_i$ é a referência de posição, resultando no sistema aumentado
+\begin{equation}
+  \begin{bmatrix}\dot{\mathbf x}_i \\ \dot x_{a,i}\end{bmatrix} =
+  \underbrace{\begin{bmatrix}\mathbf A_i(l) & \mathbf 0 \\ -\mathbf C_i & 0\end{bmatrix}}_{\mathbf A_{a,i}}
+  \begin{bmatrix}\mathbf x_i \\ x_{a,i}\end{bmatrix} +
+  \underbrace{\begin{bmatrix}\mathbf B_{Fi}(l) \\ 0\end{bmatrix}}_{\mathbf B_{a,i}} u_i +
+  \begin{bmatrix}\mathbf 0 \\ 1\end{bmatrix} r_i .
+\end{equation}
+\noindent O par $(\mathbf A_{a,i}, \mathbf B_{a,i})$ é controlável se, e somente se, $(\mathbf A_i, \mathbf B_{Fi})$ for controlável e a planta não tiver zero na origem. A primeira condição foi demonstrada na Seção \ref{sec:estabilidade} para todo $l > 0$, e a segunda também é satisfeita, já que os zeros da função de transferência $X(s)/F_x(s)$ da Equação \ref{eq:Gx} são $\pm j\sqrt{g/l}$.
+
+A partir dessa estrutura, foram projetados três controladores:
+\begin{itemize}
+  \item Integral: $u_i = -\mathbf K_i(l)\mathbf x_i + k_i(l)\,x_{a,i}$, com $r_i$ igual à posição de referência $p_i$ da carga;
+  \item FF + integral: $u_i = u_{ff,i} - \mathbf K_i(l)(\mathbf x_i - \mathbf x_{ref,i}) + k_i(l)\,x_{a,i}$, com $\dot x_{a,i} = \mathbf C_i(\mathbf x_{ref,i} - \mathbf x_i)$, ou seja, a realimentação atua apenas sobre o desvio em relação à referência calculada na Seção \ref{sec:trajetoria};
+  \item Integral dupla: idêntico ao Integral, acrescido de um segundo integrador $\dot x_{a2,i} = x_{a,i}$, com $u_i = -\mathbf K_i(l)\mathbf x_i + k_{i1}(l)\,x_{a,i} + k_{i2}(l)\,x_{a2,i}$.
+\end{itemize}
+\noindent Nos controladores sem feedforward, o peso da carga é compensado somando-se $-mg$ ao esforço de içamento.
+
+Os ganhos são calculados pela fórmula de Ackermann sobre o sistema aumentado, com os polos de malha fechada escolhidos a partir dos modos de malha aberta da Seção \ref{sec:malha_aberta}:
+\begin{itemize}
+  \item O polo real associado ao atrito, já rápido e bem amortecido, é mantido;
+  \item Os polos complexos, associados à oscilação da carga, são deslocados para fator de amortecimento $\zeta = 0{,}7$, mantendo a frequência natural $\omega_0(l) = \sqrt{g(M+m)/(Ml)}$, de forma que o controlador amortece a oscilação sem precisar acelerá-la;
+  \item O polo nulo da posição, juntamente com os polos introduzidos pelos integradores, é alocado em um polo múltiplo em $-\omega_p$, com $\omega_p = 3$ \si{rad/s}.
+\end{itemize}
+\noindent O valor de $\omega_p$ foi escolhido como compromisso entre a rapidez da correção de posição e o esforço demandado dos atuadores, e fica abaixo da frequência natural $\omega_0(l)$ em toda a faixa de operação ($\omega_0 \ge 3{,}19$ \si{rad/s}). Os polos resultantes para o controlador Integral são apresentados na Tabela \ref{tab:polos}; para o Integral dupla, o polo em $-\omega_p$ tem multiplicidade três.
+
+Para o controlador Integral, a malha fechada de $r_i$ para $y_i$ é do tipo 1, e o erro constante em rampa de inclinação $v$ é $e_{ss} = v\tau$, com
+\begin{equation}
+  \tau = \sum_j \frac{1}{z_j} - \sum_j \frac{1}{p_j},
+\end{equation}
+\noindent onde $z_j$ e $p_j$ são os zeros e os polos de malha fechada. Como os zeros $\pm j\sqrt{g/l}$ são imaginários puros e conjugados, sua contribuição se anula, e $\tau$ depende apenas dos polos. Com os polos da Tabela \ref{tab:polos}, obtém-se $\tau = 1{,}05$; $1{,}03$ e $0{,}72$ \si{s} e erros de $158$, $155$ e $43$ \si{mm} (Tabela \ref{tab:rampa}), muito acima do requisito de $20$ \si{mm}. Por esse motivo foi projetado o controlador Integral dupla, cuja malha fechada é do tipo 2 e tem erro nulo em rampa. Já o FF + integral não depende dessa análise, uma vez que a referência de estados $\mathbf x_{ref,i}$ já contém a velocidade desejada.
+
+Como os polos desejados dependem de $l$, os ganhos $\mathbf K_i(l)$ e $k_i(l)$ são calculados em uma grade de \metrica{ctrl-sched_pontos} pontos uniformemente distribuídos em $l \in [0{,}1;\ 1{,}0]$ \si{m} ($\Delta l = 25$ \si{mm}) e interpolados linearmente no valor medido de $l$, amostrado a $1$ \si{kHz} com retentor de ordem zero. Vale notar que o agendamento não é crítico neste problema: como o caminho separa os movimentos horizontais dos de içamento, $l$ só varia enquanto a Ponte e o Carro estão parados, e os resultados se mantêm praticamente inalterados com taxas de amostragem de até $10$ \si{Hz}. O subsistema de içamento não depende de $l$ e tem ganhos constantes.
+
+Por fim, o esforço aplicado à planta é saturado nos limites dos atuadores, $f_i = \mathrm{sat}(u_i)$, com $|f_i| \le f_{max,i}$. Para evitar o acúmulo de erro nos integradores durante a saturação (\textit{windup}), adota-se anti-windup por \textit{back-calculation}, em que a diferença entre o esforço aplicado e o comandado realimenta o integrador:
+\begin{equation}
+  \dot x_{a,i} = e_i + \frac{1}{k_i T_t}\left(\mathrm{sat}(u_i) - u_i\right),
+\end{equation}
+\noindent com tempo de rastreio $T_t = 1/\omega_p = 0{,}333$ \si{s}. No controlador Integral dupla, o segundo integrador é congelado enquanto houver saturação. O diagrama completo da malha fechada, incluindo o observador da Seção \ref{sec:observador}, é apresentado na Figura \ref{fig:blocos_mf}.
 
 \begin{figure}[!t]
   \centering
-  \input{figs/blocos_mf}
+  \begin{adjustbox}{max width=\linewidth}\input{figs/blocos_mf}\end{adjustbox}
   \caption{Diagrama de simulação em malha fechada para cada eixo $i \in \{x, y, l\}$. $\mathbf K_i$, $k_i$ e $\mathbf L_i$ são agendados no $l$ medido. Sem observador, $\hat{\mathbf x}_i = \mathbf x_i$.}
   \label{fig:blocos_mf}
 \end{figure}
@@ -1165,7 +1265,11 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
 
 \subsubsection{Trajetória nominal}
 
-[TEXTO: análise da Figura \ref{fig:controle_nominal} e da Tabelas \ref{tab:controle_metricas_x} a \ref{tab:controle_metricas_l}.]
+A Figura \ref{fig:controle_nominal} apresenta a trajetória nominal simulada no modelo NL com os três controladores e com o FF puro, e as Tabelas \ref{tab:controle_metricas_x} a \ref{tab:controle_metricas_l} resumem as métricas de seguimento. O erro é medido entre a posição da carga e o caminho de referência, e o RMSE é calculado ao longo de toda a trajetória, incluindo $3$ \si{s} após a parada.
+
+O resultado mais evidente é o papel do feedforward: o FF puro e o FF + integral seguem a referência com erro RMS inferior a $0{,}01$ \si{mm} em todos os eixos, e suas curvas são praticamente coincidentes. Isso mostra que o esforço calculado a partir do modelo linearizado é suficiente para conduzir o modelo NL ao longo de toda a trajetória, já que os ângulos permanecem pequenos (máximo de $1{,}18^\circ$ em $\theta_x$ e $0{,}65^\circ$ em $\theta_y$), e que a realimentação, nesse caso, praticamente não precisa atuar.
+
+Os controladores sem feedforward, por outro lado, só reagem ao erro já existente e apresentam atraso em relação à referência. O Integral apresenta RMSE de $57{,}5$; $41{,}5$ e $12{,}5$ \si{mm} e erros máximos de $209$, $138$ e $44$ \si{mm}, consistentes com o erro em rampa previsto na Tabela \ref{tab:rampa}. O Integral dupla elimina o erro em regime durante os trechos de velocidade constante e reduz o RMSE para $31{,}8$; $22{,}0$ e $3{,}4$ \si{mm}, mas ainda apresenta erros máximos de $96$ e $65$ \si{mm} nos eixos $x$ e $y$, ocorridos nas fases de aceleração, além de sobressinal na chegada de cada trecho. Esse ganho de desempenho tem custo: o ângulo máximo sobe para $1{,}97^\circ$ e o esforço máximo atinge $646$ e $704$ \si{N}, cerca de $90\%$ dos limites. Nenhum dos dois atende ao requisito de erro de $20$ \si{mm}, mas todos os casos respeitam o limite de $10^\circ$ no ângulo e terminam com ângulo residual inferior a $0{,}1^\circ$.
 
 \begin{figure}[!t]
   \centering
@@ -1176,7 +1280,9 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
 
 \subsubsection{Trajetória de estresse}
 
-[TEXTO: análise da Figura \ref{fig:controle_estresse}; nenhum caso saturou de forma relevante (a Integral dupla apenas toca os limites dos três eixos, por menos de 0,05\% do tempo).]
+Na trajetória de estresse, apresentada na Figura \ref{fig:controle_estresse}, o FF + integral mantém o erro praticamente nulo, com ângulo máximo de $1{,}85^\circ$ e esforços de $590$, $637$ e $180$ \si{N}. Os controladores sem feedforward degradam com a redução da duração dos trechos: o RMSE do Integral sobe para $68{,}8$; $49{,}8$ e $15{,}3$ \si{mm}, e o do Integral dupla para $41{,}5$; $30{,}6$ e $5{,}5$ \si{mm}. Somente o Integral dupla atinge os limites dos atuadores, e apenas de forma pontual (menos de $0{,}05\%$ do tempo), de modo que o anti-windup praticamente não atua. Nos demais casos, nenhum esforço atingiu a saturação.
+
+Diante desses resultados, o FF + integral é o único controlador que atende a todas as especificações e é adotado no restante do trabalho. Contudo, até aqui a realimentação utilizou todos os estados como se fossem medidos, inclusive o ângulo da carga e as velocidades, o que motiva o projeto de observador da Seção \ref{sec:observador}.
 
 \begin{figure}[!t]
   \centering
@@ -1206,13 +1312,31 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
   \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_l}}\end{adjustbox}
 \end{table}
 
-\section{Projeto de Observador}
+\section{Projeto de Observador}\label{sec:observador}
 
-[TEXTO: especificações desejadas: estimar o ângulo a partir da posição medida de cada junta ($\mathbf y_i = \mathbf C_i\mathbf x_i$, como no T1), convergir antes da acomodação da malha fechada e não levar o esforço à saturação.]
+Na prática, as posições das juntas ($x$, $y$ e $l$) são medidas diretamente nos acionamentos, enquanto o ângulo da carga exige instrumentação adicional; na plataforma de \cite{thiago2026}, por exemplo, o ângulo é medido por um sensor dedicado e filtrado por um filtro de Kalman. Neste trabalho, projeta-se um observador de estados para cada subsistema utilizando apenas a posição da junta como saída, $y_i = \mathbf C_i\mathbf x_i$, conforme o modelo da Seção \ref{sec:modelagem}. As especificações adotadas são:
+\begin{itemize}
+  \item Estimar o ângulo da carga e as velocidades a partir apenas da posição medida de cada junta;
+  \item Convergir antes da acomodação da malha fechada, de forma que a dinâmica do observador não domine a resposta;
+  \item Não levar o esforço de controle à saturação diante de um erro inicial de estimação.
+\end{itemize}
 
 \subsection{Projeto de observador}
 
-[TEXTO: observador de Luenberger de ordem plena com $\mathbf L(l)$ agendado; polos $= \alpha \times$ polos de malha fechada da planta; o observador recebe o esforço aplicado $\mathrm{sat}(u)$; escolha de $\alpha = 3$ pelo compromisso entre tempo de acomodação e esforço máximo (sem mostrar a varredura).]
+Adota-se um observador de Luenberger de ordem plena para cada subsistema, dado por
+\begin{equation}
+  \dot{\hat{\mathbf x}}_i = \mathbf A_i(l)\hat{\mathbf x}_i + \mathbf B_{Fi}(l)\,f_i + \mathbf L_i(l)\left(y_i - \mathbf C_i\hat{\mathbf x}_i\right),
+\end{equation}
+\noindent cujo erro de estimação $\tilde{\mathbf x}_i = \mathbf x_i - \hat{\mathbf x}_i$ evolui, para $l$ constante, segundo $\dot{\tilde{\mathbf x}}_i = (\mathbf A_i - \mathbf L_i\mathbf C_i)\tilde{\mathbf x}_i$. Como o par $(\mathbf A_i, \mathbf C_i)$ é observável para todo $l > 0$ (Seção \ref{sec:estabilidade}), os autovalores de $\mathbf A_i - \mathbf L_i\mathbf C_i$ podem ser alocados arbitrariamente, e o ganho $\mathbf L_i$ é calculado pela fórmula de Ackermann aplicada ao sistema dual $(\mathbf A_i^T, \mathbf C_i^T)$. Ao realimentar $\hat{\mathbf x}_i$ no lugar de $\mathbf x_i$, o princípio da separação garante, para cada valor de $l$ congelado, que os polos da malha fechada são a união dos polos do controlador e do observador.
+
+Três detalhes de implementação merecem destaque:
+\begin{itemize}
+  \item O observador recebe o esforço efetivamente aplicado $f_i = \mathrm{sat}(u_i)$, e não o comandado, de forma que a saturação não introduz erro de estimação;
+  \item No içamento, o esforço fornecido ao observador é $f_l + mg$, já que o modelo linear do içamento é escrito em torno da sustentação do peso;
+  \item O ganho $\mathbf L_i(l)$ é agendado na mesma grade e com a mesma taxa de amostragem de $l$ dos ganhos do controlador.
+\end{itemize}
+
+Os polos do observador são escolhidos como $\alpha$ vezes os polos de malha fechada da planta, isto é, o polo do atrito, os polos complexos e o polo em $-\omega_p$, e são apresentados na Tabela \ref{tab:obs_polos} para $\alpha = 3$. O fator $\alpha$ define o compromisso do projeto: quanto maior $\alpha$, mais rápida a convergência da estimativa, mas maior o ganho $\mathbf L_i$ e, consequentemente, maior o esforço de controle gerado pelo erro inicial de estimação. Em simulações de regulação com ângulo inicial de $3^\circ$, aumentar $\alpha$ de $2$ para $5$ reduz o tempo de convergência da estimativa de $0{,}92$ para $0{,}38$ \si{s}, porém, a partir de $\alpha = 4$, o esforço do Carro atinge a saturação. Escolheu-se então $\alpha = 3$, com o qual a estimativa converge em $0{,}61$ \si{s}, antes da acomodação da malha fechada com estados medidos ($1{,}22$ \si{s}), e o esforço do Carro utiliza cerca de $60\%$ do seu limite ($460$ \si{N}), admitindo ângulos iniciais de até cerca de $5^\circ$ sem saturar.
 
 \begin{table}[H]
   \centering
@@ -1223,7 +1347,11 @@ com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$
 
 \subsection{Resultados}
 
-[TEXTO: trajetória nominal partindo de um ângulo inicial $\theta_0 = 3^\circ$ desconhecido pelo observador ($\hat{\mathbf x}(0)$ em repouso); comparação FF puro $\times$ malha fechada com estados medidos $\times$ malha fechada com observador.]
+Para avaliar o observador, a trajetória nominal é simulada partindo de um ângulo inicial $\theta_x(0) = \theta_y(0) = 3^\circ$ desconhecido pelo observador, que é inicializado em repouso nas posições medidas das juntas, isto é, com ângulos e velocidades estimados nulos. Comparam-se três casos: o FF puro; a malha fechada com o FF + integral realimentando os estados medidos; e a malha fechada com o FF + integral realimentando os estados estimados. Os resultados são apresentados na Figura \ref{fig:observador_nominal} e na Tabela \ref{tab:observador_final}.
+
+O ângulo inicial impõe um erro de posição da carga de $l\sin(\theta_0) \approx 44$ \si{mm} em $t = 0$, igual nos três casos, o que explica o mesmo erro máximo. A diferença está na evolução desse erro. Sem realimentação, o FF puro não tem como corrigir a oscilação inicial, que persiste ao longo de toda a trajetória devido ao baixo amortecimento da carga, resultando em RMSE de $23{,}8$ e $25{,}9$ \si{mm} e ângulo residual de $1{,}78^\circ$ e $2{,}17^\circ$ após a parada. Com a realimentação dos estados medidos, a oscilação é amortecida em pouco mais de $1$ \si{s}, o RMSE cai para $4{,}3$ \si{mm} em ambos os eixos e o ângulo residual é nulo.
+
+Com o observador, o erro de estimação do ângulo, apresentado na Figura \ref{fig:observador_estimacao}, parte de $3^\circ$ e fica abaixo de $0{,}1^\circ$ em $0{,}61$ \si{s}. Durante esse intervalo, a realimentação atua sobre uma estimativa ainda incorreta, o que se reflete em um pequeno aumento do RMSE, para $4{,}9$ e $4{,}8$ \si{mm}, em relação ao caso com estados medidos. Após a convergência, as respostas com estados medidos e estimados tornam-se indistinguíveis, e o ângulo residual também é nulo. Os esforços máximos, de $493$ e $536$ \si{N}, não se alteram, já que são determinados pelo feedforward nas fases de aceleração da trajetória, e não pela correção da condição inicial. Desta forma, o observador permite obter praticamente o mesmo desempenho da realimentação de estados completa medindo apenas as posições das juntas.
 
 \begin{figure}[!t]
   \centering

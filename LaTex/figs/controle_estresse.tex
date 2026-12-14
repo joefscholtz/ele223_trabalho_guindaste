@@ -3,7 +3,7 @@
 \begin{tikzpicture}
 \begin{groupplot}[res,
     group style={group size=2 by 6, horizontal sep=1.45cm, vertical sep=0.22cm},
-    width=0.555\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax=\testresse,
+    width=0.51\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax=\testresse,
     ylabel style={font=\scriptsize, yshift=-2pt}]
   \nextgroupplot[ylabel={$x$ da carga (m)}, xticklabels={}]
   \addplot[int] table[x=t, y=xm] {\csvd{ctrl_estresse_int}};
