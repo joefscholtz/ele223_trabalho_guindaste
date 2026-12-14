@@ -1,0 +1,16 @@
+# Controladores por realimentacao de estados, com ganhos agendados em l.
+poles:
+  zeta: 0.7          # amortecimento do par pendular, em w0(l)
+  omega_p: 3.0       # rad/s: polo de posicao e de cada integrador (multiplo)
+schedule:
+  points: 37         # pontos da grade de l (interpolacao linear dos ganhos)
+requirements:
+  theta_max_deg: 10.0
+  load_error_mm: 20.0     # erro maximo da posicao da carga
+  ramp_error_mm: 20.0     # erro constante em rampa
+  ramp_speed_xy: 0.25     # m/s
+  ramp_speed_l: 0.15      # m/s
+regulation:
+  theta0_deg: 3.0         # balanco inicial em theta_x e theta_y
+  horizon: 15.0           # s
+  settle_deg: 0.3         # limiar de acomodacao de |theta|
