@@ -1,0 +1,15 @@
+% Erro de estimacao do balanco nos primeiros segundos (mesma simulacao da figura anterior).
+\begin{tikzpicture}
+\begin{groupplot}[res,
+    group style={group size=1 by 2, vertical sep=0.25cm,
+                 xticklabels at=edge bottom, xlabels at=edge bottom},
+    width=0.95\linewidth, height=3.3cm, xmin=0, xmax=2, xlabel={$t$ (s)}]
+  \nextgroupplot[ylabel={$\hat\theta_x-\theta_x$ ($^\circ$)}, legend pos=south east]
+  \addplot[mfobs] table[x=t, y=ethx] {\csvd{obs_nominaltheta0_a3}};
+  \addplot[black, forget plot, line width=0.4pt] coordinates {(0,0) (2,0)};
+  \legend{$t_{est}$ = \metrica{obs_nominaltheta0_a3-t_est} s}
+  \nextgroupplot[ylabel={$\hat\theta_y-\theta_y$ ($^\circ$)}]
+  \addplot[mfobs] table[x=t, y=ethy] {\csvd{obs_nominaltheta0_a3}};
+  \addplot[black, forget plot, line width=0.4pt] coordinates {(0,0) (2,0)};
+\end{groupplot}
+\end{tikzpicture}

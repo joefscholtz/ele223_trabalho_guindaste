@@ -1,0 +1,18 @@
+% Degrau de icamento durante um balanco de 5 graus: o qLPV acompanha a variacao de l,
+% o LTI (l = l0 fixo) nao.
+\begin{tikzpicture}
+\begin{groupplot}[res,
+    group style={group size=1 by 2, vertical sep=0.25cm,
+                 xticklabels at=edge bottom, xlabels at=edge bottom},
+    width=0.95\linewidth, height=3.4cm, xmin=0, xmax=30, xlabel={$t$ (s)}]
+  \nextgroupplot[ylabel={$l$ (m)}]
+  \addplot[nl]   table[x=t, y=l_nl]   {\csvd{ma_icando_desce}};
+  \addplot[qlpv] table[x=t, y=l_qlpv] {\csvd{ma_icando_desce}};
+  \addplot[lti]  table[x=t, y=l_lti]  {\csvd{ma_icando_desce}};
+  \legend{NL, qLPV, LTI}
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}]
+  \addplot[nl]   table[x=t, y expr=\thisrow{thx_nl}*57.29578]   {\csvd{ma_icando_desce}};
+  \addplot[qlpv] table[x=t, y expr=\thisrow{thx_qlpv}*57.29578] {\csvd{ma_icando_desce}};
+  \addplot[lti]  table[x=t, y expr=\thisrow{thx_lti}*57.29578]  {\csvd{ma_icando_desce}};
+\end{groupplot}
+\end{tikzpicture}

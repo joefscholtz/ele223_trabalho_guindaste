@@ -1,0 +1,13 @@
+% Balanco theta_x com as juntas seguindo exatamente cada perfil (sem controlador), na
+% trajetoria nominal. Legenda: balanco residual apos a parada.
+\begin{tikzpicture}
+\begin{axis}[res, width=0.95\linewidth, height=4.2cm, xmin=0, xlabel={$t$ (s)},
+             ylabel={$\theta_x$ ($^\circ$)}, legend pos=south west]
+  \addplot[orange!90!black] table[x=t, y=thx] {\csvd{junta_nominal_trapezoid}};
+  \addplot[blue, dashed]    table[x=t, y=thx] {\csvd{junta_nominal_quintic}};
+  \addplot[green!60!black]  table[x=t, y=thx] {\csvd{junta_nominal_poly7}};
+  \legend{Trapézio (res. \metrica{junta_nominal_trapezoid-residual}$^\circ$),
+          Quíntico (res. \metrica{junta_nominal_quintic-residual}$^\circ$),
+          Grau 7 (res. \metrica{junta_nominal_poly7-residual}$^\circ$)}
+\end{axis}
+\end{tikzpicture}

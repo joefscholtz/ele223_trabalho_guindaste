@@ -155,6 +155,13 @@ for name, kw in (("ma", dict(mode="open")),
           f"   F = ({np.abs(res['F'][:, 0]).max():.0f}, {np.abs(res['F'][:, 1]).max():.0f}) N")
 
 write_metric_macros("metricas_controle", macros, tag)
+# numeros crus para os eixos e as linhas de saturacao das figuras (PGFPlots)
+t_end = {sc_: curves[f"ctrl_{sc_}_ffint"][0]["t"][-1] for sc_ in ("nominal", "estresse")}
+out_path("tex", "limites.tex").write_text("\n".join([
+    f"% config: {tag}",
+    rf"\def\fmaxx{{{f_max[0]:.1f}}}", rf"\def\fmaxy{{{f_max[1]:.1f}}}",
+    rf"\def\fmaxl{{{f_max[2]:.1f}}}", rf"\def\tnominal{{{t_end['nominal']:.2f}}}",
+    rf"\def\testresse{{{t_end['estresse']:.2f}}}"]) + "\n", encoding="utf-8")
 keys = ["rmse_x", "rmse_y", "rmse_l", "max_x", "max_y", "max_l", "max_thx", "max_thy",
         "residual", "fx", "fy", "fl", "sat"]
 write_table("controle_metricas",

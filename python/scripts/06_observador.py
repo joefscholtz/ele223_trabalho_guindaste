@@ -130,22 +130,48 @@ final = {"ma": {"t_acom": ts_ma, "max_thx": DEG * np.abs(ma["S"][:, 8]).max(),
                 "max_thy": DEG * np.abs(ma["S"][:, 9]).max(), "fx": 0.0, "fy": 0.0}}
 macros["obs-alpha"] = alpha
 macros["obs_regulacao_ma-t_acom"] = ts_ma
-rows = [["regulação", "malha aberta", ts_ma, final["ma"]["max_thx"], final["ma"]["max_thy"],
-         "--", "--", 0.0, 0.0, 0.0]]
-names = {"estados": "MF, estados medidos", chosen: f"MF, observador ($\\alpha={alpha:g}$)"}
-for scen in ("regulacao", "nominaltheta0", "nominal", "estresse"):
-    for v, lab in names.items():
-        m = results[f"obs_{scen}_{v}"]
-        rows.append([scen.replace("nominaltheta0", r"nominal, $\theta_0\neq0$"), lab,
-                     m["t_acom"] if scen == "regulacao" else m["rmse_x"],
-                     m["max_thx"], m["max_thy"], m["est_th"] if v != "estados" else "--",
-                     m["t_est"] if v != "estados" else "--", m["fx"], m["fy"], m["fl"]])
-        print(f"  {scen:14s} {lab:28s} t_acom/RMSE x = {rows[-1][2]:6.2f}  th = ({m['max_thx']:.1f},"
-              f"{m['max_thy']:.1f})°  F = ({m['fx']:.0f},{m['fy']:.0f},{m['fl']:.0f}) N")
+# malha aberta na trajetoria = feedforward puro, com o mesmo balanco inicial desconhecido
+refs, x0 = cases["nominaltheta0"]
+ff = simulate(p, refs, x0, mode="ff", f_max=f_max)
+m, e, pos = metrics(ff, sc, settle)
+S = ff["S"]
+write_csv("obs_nominaltheta0_ffpuro", {
+    "t": ff["t"], "x": S[:, 5], "y": S[:, 6], "l": S[:, 7],
+    "thx": DEG * S[:, 8], "thy": DEG * S[:, 9], "thxh": DEG * S[:, 8], "thyh": DEG * S[:, 9],
+    "ethx": 0 * S[:, 8], "ethy": 0 * S[:, 9],
+    "xm": pos[:, 0], "ym": pos[:, 1], "xd": ff["path"][:, 0], "yd": ff["path"][:, 1],
+    "ld": ff["path"][:, 2], "ex": 1000 * e[:, 0], "ey": 1000 * e[:, 1], "el": 1000 * e[:, 2],
+    "fx": ff["F"][:, 0], "fy": ff["F"][:, 1], "fl": ff["F"][:, 2]}, tag, sim["csv_points"])
+results["obs_nominaltheta0_ffpuro"] = m
+macros.update({f"obs_nominaltheta0_ffpuro-{k}": v for k, v in m.items()})
+
+rows = []
+names = {"ffpuro": "MA (FF puro)", "estados": "MF, estados medidos",
+         chosen: f"MF, observador ($\\alpha={alpha:g}$)"}
+for v, lab in names.items():
+    m = results[f"obs_nominaltheta0_{v}"]
+    obs = v == chosen
+    rows.append([lab, m["rmse_x"], m["rmse_y"], m["max_x"], m["max_y"], m["max_thx"],
+                 m["max_thy"], m["residual"], m["est_th"] if obs else "--",
+                 m["t_est"] if obs else "--", m["fx"], m["fy"]])
+    print(f"  nominal theta0 {lab:28s} RMSE = ({m['rmse_x']:.1f},{m['rmse_y']:.1f}) mm  "
+          f"res = {m['residual']:.2f}°  F = ({m['fx']:.0f},{m['fy']:.0f}) N")
 write_table("observador_final",
-            ["Caso", "Realimentação", r"$t_{acom}$ (s) / RMSE $x$ (mm)", r"máx $\theta_x$",
-             r"máx $\theta_y$", r"máx $|\tilde\theta|$", r"$t_{est}$", "$f_x$", "$f_y$",
-             "$f_l$"], rows, tag)
+            ["Realimentação", "RMSE $x$", "RMSE $y$", "máx $e_x$", "máx $e_y$",
+             r"máx $\theta_x$", r"máx $\theta_y$", r"$\theta$ res.", r"máx $|\tilde\theta|$",
+             r"$t_{est}$", "$f_x$", "$f_y$"], rows, tag)
+
+# polos e ganhos so do alpha escolhido (a varredura fica em observador_ganhos)
+rows = []
+for axis in "xy":
+    for l in (p.l_min, p.l0, p.l_max):
+        pol = observer_poles(axis, p, l, zeta, wp, alpha)
+        rows.append([f"${axis}$", l, pol[0].real, f"${pol[1].real:.2f} \\pm {abs(pol[1].imag):.2f}j$".replace(".", "{,}"),
+                     pol[3].real, np.linalg.norm(observers[chosen].gain(axis, l))])
+pol = observer_poles("l", p, p.l0, zeta, wp, alpha)
+rows.append(["$l$", "--", pol[0].real, "--", pol[1].real, np.linalg.norm(observers[chosen].const_l)])
+write_table("observador_polos", ["Eixo", "$l$ (m)", "atrito", "par pendular", "posição",
+                                 r"$\|\mathbf{L}\|$"], rows, tag)
 write_metric_macros("metricas_observador", macros, tag)
 
 fig, ax = plt.subplots(3, 1, figsize=(8, 8), sharex=True)

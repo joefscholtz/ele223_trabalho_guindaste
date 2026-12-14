@@ -1,0 +1,21 @@
+% Trajetoria de referencia nominal (grau 7) e esforco de feedforward u_ff, com os limites
+% dos atuadores (Ka * 23 V).
+\begin{tikzpicture}
+\begin{groupplot}[res,
+    group style={group size=1 by 2, vertical sep=0.25cm,
+                 xticklabels at=edge bottom, xlabels at=edge bottom},
+    width=0.95\linewidth, height=3.6cm, xmin=0, xmax=\tnominal, xlabel={$t$ (s)}]
+  \nextgroupplot[ylabel={posição (m)}, legend columns=3, legend pos=north west]
+  \addplot[blue]           table[x=t, y=xd] {\csvd{ctrl_nominal_ffpuro}};
+  \addplot[red]            table[x=t, y=yd] {\csvd{ctrl_nominal_ffpuro}};
+  \addplot[green!60!black] table[x=t, y=ld] {\csvd{ctrl_nominal_ffpuro}};
+  \legend{$p_x$, $p_y$, $l$}
+  \nextgroupplot[ylabel={$u_{ff}$ (N)}, ymin=-850, ymax=850]
+  \addplot[blue]           table[x=t, y=fx] {\csvd{ctrl_nominal_ffpuro}};
+  \addplot[red]            table[x=t, y=fy] {\csvd{ctrl_nominal_ffpuro}};
+  \addplot[green!60!black] table[x=t, y=fl] {\csvd{ctrl_nominal_ffpuro}};
+  \satline{\fmaxx}{\tnominal}{blue}
+  \satline{\fmaxy}{\tnominal}{red}
+  \satline{\fmaxl}{\tnominal}{green!60!black}
+\end{groupplot}
+\end{tikzpicture}

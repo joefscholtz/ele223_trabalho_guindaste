@@ -1,0 +1,20 @@
+% Resposta ao estado zero: degraus de esforco em torno do equilibrio (l = 0,55 m).
+\begin{tikzpicture}
+\begin{groupplot}[res,
+    group style={group size=1 by 3, vertical sep=0.75cm,
+                 xticklabels at=edge bottom, xlabels at=edge bottom},
+    width=0.95\linewidth, height=3.3cm, xmin=0, xmax=10, xlabel={$t$ (s)}]
+  \nextgroupplot[ylabel={$x$ (m)}, title={Degrau de $100$ N em $f_x$}]
+  \addplot[nl]   table[x=t, y=x_nl]   {\csvd{ma_degrau_fx}};
+  \addplot[lti]  table[x=t, y=x_lti]  {\csvd{ma_degrau_fx}};
+  \legend{NL, LTI}
+  \nextgroupplot[ylabel={$y$ (m)}, title={Degrau de $100$ N em $f_y$}]
+  \addplot[nl]   table[x=t, y=y_nl]   {\csvd{ma_degrau_fy}};
+  \addplot[lti]  table[x=t, y=y_lti]  {\csvd{ma_degrau_fy}};
+  \nextgroupplot[ylabel={$l$ (m)}, title={Degraus de $\pm 20$ N em torno de $f_l=-mg$}]
+  \addplot[nl]   table[x=t, y=l_nl]   {\csvd{ma_degrau_fl_mais}};
+  \addplot[lti]  table[x=t, y=l_lti]  {\csvd{ma_degrau_fl_mais}};
+  \addplot[nl]   table[x=t, y=l_nl]   {\csvd{ma_degrau_fl_menos}};
+  \addplot[lti]  table[x=t, y=l_lti]  {\csvd{ma_degrau_fl_menos}};
+\end{groupplot}
+\end{tikzpicture}

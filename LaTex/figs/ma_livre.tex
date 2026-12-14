@@ -1,0 +1,32 @@
+% Resposta a entrada zero: theta_x com theta0 = 5 e 30 graus em tres comprimentos de cabo.
+% Dados: 02_malha_aberta.py (angulos em rad nos CSVs ma_*).
+\newcommand{\malivre}[1]{%
+  \addplot[nl]   table[x=t, y expr=\thisrow{thx_nl}*57.29578]   {\csvd{#1}};
+  \addplot[qlpv] table[x=t, y expr=\thisrow{thx_qlpv}*57.29578] {\csvd{#1}};
+  \addplot[lti]  table[x=t, y expr=\thisrow{thx_lti}*57.29578]  {\csvd{#1}};}
+\begin{tikzpicture}
+\begin{groupplot}[res,
+    group style={group size=2 by 3, horizontal sep=0.9cm, vertical sep=0.3cm,
+                 xticklabels at=edge bottom, xlabels at=edge bottom},
+    width=0.52\textwidth, height=3.2cm, xmin=0, xmax=10, xlabel={$t$ (s)}]
+  \nextgroupplot[title={$\theta_0 = 5^\circ$}, ylabel={$\theta_x$ ($^\circ$)}]
+  \malivre{ma_livre_th5_l020}
+  \legend{NL, qLPV, LTI}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}20$ m};
+  \nextgroupplot[title={$\theta_0 = 30^\circ$}]
+  \malivre{ma_livre_th30_l020}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}20$ m};
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}]
+  \malivre{ma_livre_th5_l055}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}55$ m};
+  \nextgroupplot
+  \malivre{ma_livre_th30_l055}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}55$ m};
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}]
+  \malivre{ma_livre_th5_l090}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}90$ m};
+  \nextgroupplot
+  \malivre{ma_livre_th30_l090}
+  \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}90$ m};
+\end{groupplot}
+\end{tikzpicture}

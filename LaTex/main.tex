@@ -22,6 +22,46 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{arrows.meta, decorations.markings}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{positioning, calc, shapes.geometric}
+
+% ---------------------------------------------------------------- resultados (T2)
+% CSVs e tabelas gerados pelos scripts em ../python (cada arquivo traz o hash da config)
+\newcommand{\csvd}[1]{../python/out/csv/#1.csv}
+\newcommand{\texd}[1]{../python/out/tex/#1}
+\pgfplotstableset{col sep=comma, comment chars={\#}}
+\input{../python/out/tex/limites}
+\input{../python/out/tex/metricas_controle}
+\input{../python/out/tex/metricas_observador}
+\input{../python/out/tex/metricas_trajetorias}
+\pgfplotsset{
+  res/.style={
+    grid=both, grid style={dotted, gray!95},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    title style={font=\scriptsize\bfseries},
+    legend style={font=\tiny, fill=white, fill opacity=0.85, text opacity=1,
+                  draw=gray!50, inner sep=1pt, row sep=-2pt},
+    legend cell align=left, enlarge x limits=false,
+    /pgf/number format/use comma, scaled y ticks=false,
+    every axis plot/.append style={line width=0.7pt}},
+  % comparacao de modelos (malha aberta)
+  nl/.style={black},
+  qlpv/.style={blue, dashed},
+  lti/.style={red, densely dotted, line width=0.9pt},
+  % referencia, saturacao e casos de controle
+  ref/.style={black, densely dotted, line width=0.9pt},
+  sat/.style={red!70!black, densely dashed, line width=0.5pt, forget plot},
+  ffpuro/.style={gray, dashed, line width=1.1pt},
+  int/.style={orange!90!black},
+  ffint/.style={blue},
+  int2/.style={violet},
+  mfest/.style={blue},
+  mfobs/.style={green!60!black},
+}
+% linhas de saturacao +-#1 de t = 0 a #2, na cor #3
+\newcommand{\satline}[3]{%
+  \addplot[sat, #3] coordinates {(0,#1) (#2,#1)};
+  \addplot[sat, #3] coordinates {(0,-#1) (#2,-#1)};}
 
 \newtheorem{lema}{Lema}
 \newcommand{\R}{\mathds{R}}
@@ -946,29 +986,208 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
     G_l(s) = \frac{L(s)}{F_l(s)} = \frac{0{,}007148}{s^2 + 20{,}82 s}
 \end{equation}
 
+% ==========================================================================================
+% T2: as figuras ficam em figs/*.tex e as tabelas/macros em ../python/out/tex (geradas pelos
+% scripts 01 a 06). Marcadores [TEXTO] indicam o que ainda sera escrito.
+% ==========================================================================================
 \section{Resposta do Sistema em Malha Aberta}
 
-Em trabalho futuro, esta seção irá abordar os seguintes tópicos:
+[TEXTO: introdução da seção; simulação dos três modelos (NL, qLPV e LTI) a partir do mesmo esforço e da mesma condição inicial, conforme o diagrama da Figura \ref{fig:blocos_ma}; ``malha aberta'' designa estritamente $\delta\mathbf f = 0$ com $\mathbf x_0 \neq 0$, ou degrau de esforço.]
 
-\begin{enumerate}
-  \item Resposta temporal à entrada zero do sistema em malha aberta para diferentes condições iniciais;
-  \item Resposta temporal ao estado zero do sistema em malha aberta para referências de interesse;
-  \item Apresentação dos diagramas de simulação em malha aberta e comparação dos modelos não linear e linearizado;
-  \item Analise a estabilidade, observabilidade e controlabilidade do sistema; caso o sistema não seja controlável e/ou observável, será analisada a decomposição de Kalman do mesmo.
-\end{enumerate}
+\begin{figure}[H]
+  \centering
+  \input{figs/blocos_ma}
+  \caption{Diagrama de simulação em malha aberta: o mesmo esforço $\mathbf f$ e a mesma condição inicial são aplicados aos modelos não linear (NL), quasi-LPV (qLPV) e LTI em $l_0$.}
+  \label{fig:blocos_ma}
+\end{figure}
 
-\section{Projeto de Controlador e Observador de Estados}
+\subsection{Resposta temporal à entrada zero para diferentes condições iniciais}
 
-Em trabalho futuro, esta seção irá abordar os seguintes tópicos:
+[TEXTO: $\delta\mathbf f = 0$ (isto é, $f_x=f_y=0$, $f_l=-mg$) e $\theta_x(0)=\theta_y(0)=\theta_0$; solução analítica pela forma modal; frequência e amortecimento do par pendular em função de $l$; divergência NL $\times$ linear com a amplitude.]
 
-\begin{enumerate}
-  \item Formulação dos requisitos de controle;
-  \item Determinação da abordagem de controle;
-  \item Projeto de um controlador em malha fechada;
-  \item Projeto de um observador de estados para implementação do controle proposto, justificando a escolha dos polos do observador em relação ao sistema em malha fechada;
-  \item Apresentação dos diagramas de simulação em malha fechada;
-  \item Análise dos resultados e comparação de desempenho em malha aberta e malha fechada sem e com observador de estados.
-\end{enumerate}
+\begin{figure*}[!t]
+  \centering
+  \input{figs/ma_livre}
+  \caption{Resposta à entrada zero: $\theta_x(t)$ para $\theta_0 = 5^\circ$ e $30^\circ$ em $l \in \{0{,}20;\ 0{,}55;\ 0{,}90\}$ \si{m}. Modelos NL, qLPV e LTI.}
+  \label{fig:ma_livre}
+\end{figure*}
+
+\subsection{Resposta temporal ao estado zero para referências de interesse}
+
+[TEXTO: degraus de esforço em torno do equilíbrio; integrador nos eixos $x$, $y$ e $l$ (rampa em regime); degrau de içamento durante um balanço, em que o qLPV acompanha a variação de $l$ e o LTI não.]
+
+\begin{figure}[H]
+  \centering
+  \input{figs/ma_degrau}
+  \caption{Resposta ao estado zero para degraus de esforço, em $l_0 = 0{,}55$ \si{m}.}
+  \label{fig:ma_degrau}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/ma_icando}
+  \caption{Degrau de $+20$ \si{N} em $f_l$ (descida da carga) durante um balanço inicial de $5^\circ$: comprimento do cabo e balanço nos modelos NL, qLPV e LTI.}
+  \label{fig:ma_icando}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Erro RMS dos modelos linearizados em relação ao NL, nos ensaios de malha aberta.}
+  \label{tab:ma_rmse}
+  \resizebox{\linewidth}{!}{\input{\texd{malha_aberta_rmse}}}
+\end{table}
+
+\subsection{Estabilidade, controlabilidade e observabilidade}
+
+[TEXTO: um autovalor simples em zero e os demais no semiplano esquerdo (estável no sentido de Lyapunov, não assintoticamente); teste PBH com $\mathbf y = $ posição da junta: postos completos para todo $l \in [0{,}1;\ 1{,}0]$ \si{m}, de modo que a decomposição de Kalman é trivial.]
+
+\begin{table}[H]
+  \centering
+  \caption{Autovalores e teste PBH de controlabilidade e observabilidade dos subsistemas.}
+  \label{tab:pbh}
+  \resizebox{\linewidth}{!}{\input{\texd{controlabilidade}}}
+\end{table}
+
+\section{Geração de Trajetória de Referência}
+
+[TEXTO: motivação; a trajetória é a referência de todos os resultados em malha fechada.]
+
+\subsection{Cenário e caminho}
+
+[TEXTO: área de trabalho de $1{,}0 \times 0{,}5$ \si{m}; duas caixas, uma baixa (exige içar a carga) e uma alta junto à parede (exige contornar em $y$); obstáculos inflados pelo raio da carga; A* em grade 3D e simplificação para os vértices; $x$ e $y$ movem-se juntos e $l$ separadamente.]
+
+\begin{figure}[H]
+  \centering
+  \input{figs/cenario}
+  \caption{Cenário com os obstáculos, o caminho planejado (vértices) e a posição da carga na trajetória nominal.}
+  \label{fig:cenario}
+\end{figure}
+
+\subsection{Perfil temporal}
+
+[TEXTO: trapézio, quíntico e polinômio de grau 7, $s(\tau)=35\tau^4-84\tau^5+70\tau^6-20\tau^7$; continuidade até o jerk; balanço residual por perfil.]
+
+\begin{figure}[H]
+  \centering
+  \input{figs/perfis}
+  \caption{Balanço $\theta_x$ com as juntas seguindo exatamente cada perfil na trajetória nominal; entre parênteses, o balanço residual após a parada.}
+  \label{fig:perfis}
+\end{figure}
+
+\subsection{Feedforward por planicidade diferencial}
+
+[TEXTO: posição da carga como saída plana; $\theta_r = -\ddot p/g$, $x_r = p + l\ddot p/g$; expressão de $u_{ff}$ e de $\mathbf x_{ref}$; esforço de içamento com compensação de $-mg$.]
+
+\subsection{Duração dos trechos}
+
+[TEXTO: regras cinemáticas (velocidade, aceleração, períodos pendulares) e regra de esforço: cada trecho dura o necessário para que $\max|u_{ff}| \le 0{,}7\,f_{max}$, com $f_{max} = K_a V_{max}$ (Tabela 10 de \cite{thiago2026}: $714$, $766$ e $189$ \si{N}); cenário de estresse com $\max|u_{ff}| = 0{,}95\,f_{max}$.]
+
+\begin{figure}[H]
+  \centering
+  \input{figs/trajetoria_ref}
+  \caption{Trajetória de referência nominal e esforço de feedforward $u_{ff}$; tracejado: limites dos atuadores.}
+  \label{fig:trajetoria_ref}
+\end{figure}
+
+\section{Projeto de Controlador}
+
+[TEXTO: especificações desejadas: $|\theta| \le 10^\circ$; erro da posição da carga $\le 20$ \si{mm}; erro constante em rampa $\le 20$ \si{mm}; esforço dentro dos limites dos atuadores; projeto por subsistema SISO com ganhos agendados em $l$.]
+
+\subsection{Projetos de controlador}
+
+[TEXTO: alocação de polos (Ackermann) no sistema aumentado; polos: atrito mantido, par pendular com $\zeta=0{,}7$ em $\omega_0(l)$ e polo múltiplo em $-\omega_p$, $\omega_p = 3$ rad/s; controladores Integral, FF + integral e Integral dupla; erro em rampa $e_{ss} = v\tau$; agendamento: grade de \metrica{ctrl-sched_pontos} pontos ($\Delta l = $ \metrica{ctrl-sched_dl} \si{mm}), interpolação linear, $l$ amostrado a \metrica{ctrl-sched_rate} \si{Hz}; saturação e anti-windup por back-calculation, $\dot x_a = e + (\mathrm{sat}(u)-u)/(k_i T_t)$, $T_t = 1/\omega_p$.]
+
+\begin{figure*}[!t]
+  \centering
+  \input{figs/blocos_mf}
+  \caption{Diagrama de simulação em malha fechada para cada eixo $i \in \{x, y, l\}$. Os blocos com seta diagonal são agendados no $l$ medido. Sem observador, $\hat{\mathbf x}_i = \mathbf x_i$.}
+  \label{fig:blocos_mf}
+\end{figure*}
+
+\begin{table}[H]
+  \centering
+  \caption{Polos de malha fechada alocados ($\zeta = 0{,}7$, $\omega_p = 3$ rad/s).}
+  \label{tab:polos}
+  \resizebox{\linewidth}{!}{\input{\texd{controle_polos}}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Erro constante em rampa (LTI em $l_0$) e atendimento do requisito de $20$ \si{mm}.}
+  \label{tab:rampa}
+  \resizebox{\linewidth}{!}{\input{\texd{controle_rampa}}}
+\end{table}
+
+\subsection{Resultados}
+
+\subsubsection{Trajetória nominal}
+
+[TEXTO: análise da Figura \ref{fig:controle_nominal} e da Tabela \ref{tab:controle_metricas}.]
+
+\begin{figure*}[!t]
+  \centering
+  \input{figs/controle_nominal}
+  \caption{Trajetória nominal no modelo não linear: posição da carga e referência, erro de seguimento, balanço e esforço aplicado, para os controladores e o feedforward puro.}
+  \label{fig:controle_nominal}
+\end{figure*}
+
+\subsubsection{Trajetória de estresse}
+
+[TEXTO: análise da Figura \ref{fig:controle_estresse}; nenhum caso atingiu a saturação.]
+
+\begin{figure*}[!t]
+  \centering
+  \input{figs/controle_estresse}
+  \caption{Trajetória de estresse ($\max|u_{ff}| = 0{,}95\,f_{max}$) em malha fechada no modelo não linear.}
+  \label{fig:controle_estresse}
+\end{figure*}
+
+\begin{table*}[!t]
+  \centering
+  \caption{Métricas de seguimento no modelo não linear (erros em mm, ângulos em graus, esforços em N).}
+  \label{tab:controle_metricas}
+  \resizebox{\textwidth}{!}{\input{\texd{controle_metricas}}}
+\end{table*}
+
+\section{Projeto de Observador}
+
+[TEXTO: especificações desejadas: estimar o balanço a partir da posição medida de cada junta ($\mathbf y_i = \mathbf C_i\mathbf x_i$, como no T1), convergir antes da acomodação da malha fechada e não levar o esforço à saturação.]
+
+\subsection{Projeto de observador}
+
+[TEXTO: observador de Luenberger de ordem plena com $\mathbf L(l)$ agendado; polos $= \alpha \times$ polos de malha fechada da planta; o observador recebe o esforço aplicado $\mathrm{sat}(u)$; escolha de $\alpha = 3$ pelo compromisso entre tempo de acomodação e esforço máximo (sem mostrar a varredura).]
+
+\begin{table}[H]
+  \centering
+  \caption{Polos do observador ($\alpha = 3$) e norma do ganho $\mathbf L(l)$.}
+  \label{tab:obs_polos}
+  \resizebox{\linewidth}{!}{\input{\texd{observador_polos}}}
+\end{table}
+
+\subsection{Resultados}
+
+[TEXTO: trajetória nominal partindo de um balanço $\theta_0 = 3^\circ$ desconhecido pelo observador ($\hat{\mathbf x}(0)$ em repouso); comparação malha aberta (FF puro) $\times$ malha fechada com estados medidos $\times$ malha fechada com observador.]
+
+\begin{figure*}[!t]
+  \centering
+  \input{figs/observador_nominal}
+  \caption{Trajetória nominal com balanço inicial $\theta_0 = 3^\circ$ desconhecido: malha aberta (FF puro), malha fechada com estados medidos e com observador ($\alpha = 3$).}
+  \label{fig:observador_nominal}
+\end{figure*}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/observador_estimacao}
+  \caption{Erro de estimação do balanço nos primeiros segundos da trajetória da Figura \ref{fig:observador_nominal}.}
+  \label{fig:observador_estimacao}
+\end{figure}
+
+\begin{table*}[!t]
+  \centering
+  \caption{Trajetória nominal com $\theta_0 = 3^\circ$: malha aberta $\times$ malha fechada sem e com observador (erros em mm, ângulos em graus, tempo em s, esforços em N).}
+  \label{tab:observador_final}
+  \resizebox{\textwidth}{!}{\input{\texd{observador_final}}}
+\end{table*}
 
 \section{Conclusão}
 
