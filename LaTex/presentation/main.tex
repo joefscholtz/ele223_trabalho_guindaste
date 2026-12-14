@@ -1,0 +1,397 @@
+%! Tex program = lualatex
+\documentclass[aspectratio=169]{beamer}
+
+\input{preamble}
+
+\definecolor{grey}{HTML}{c8c8c8}
+
+\colorlet{primarycolor}{white}
+\colorlet{invertedprimarycolor}{black}
+\colorlet{secondarycolor}{grey}
+\colorlet{accentcolor}{cardinalred}
+\colorlet{secondaryaccentcolor}{white}
+\colorlet{emailcolor}{coolgrey}
+
+% ------------------------------------------------------------ figuras do artigo
+\usepackage{amsmath, amssymb}
+\DeclareMathAlphabet{\cmbf}{OT1}{cmr}{bx}{n}\AtBeginDocument{\let\mathbf\cmbf} % acentos (\dot, \hat) sobre \mathbf com fontspec
+\usepackage{adjustbox}
+\usepackage{tikz-3dplot}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric}
+\newcommand{\csvd}[1]{../../python/out/csv/#1.csv}
+\newcommand{\texd}[1]{../../python/out/tex/#1}
+\pgfplotstableset{col sep=comma, comment chars={\#}}
+\input{../../python/out/tex/limites}
+\input{../../python/out/tex/metricas_controle}
+\input{../../python/out/tex/metricas_observador}
+\input{../../python/out/tex/metricas_trajetorias}
+\pgfplotsset{
+  res/.style={
+    grid=both, grid style={dotted, gray!95},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    title style={font=\scriptsize\bfseries},
+    legend style={font=\tiny, fill=white, fill opacity=0.85, text opacity=1,
+                  draw=gray!50, inner sep=1pt, row sep=-2pt},
+    legend cell align=left, enlarge x limits=false,
+    /pgf/number format/use comma, scaled y ticks=false,
+    every axis plot/.append style={line width=0.7pt}},
+  nl/.style={black}, qlpv/.style={blue, dashed}, lti/.style={red, densely dotted, line width=0.9pt},
+  ref/.style={black, densely dotted, line width=0.9pt},
+  sat/.style={red!70!black, densely dashed, line width=0.5pt, forget plot},
+  ffpuro/.style={gray!80, dashed, line width=0.6pt},
+  int/.style={orange!90!black}, ffint/.style={blue}, int2/.style={violet},
+  mfest/.style={blue}, mfobs/.style={green!60!black},
+}
+\newcommand{\satline}[3]{%
+  \addplot[sat, #3] coordinates {(0,#1) (#2,#1)};
+  \addplot[sat, #3] coordinates {(0,-#1) (#2,-#1)};}
+% tamanhos de fonte da classe do artigo (10 pt), para as figuras dele manterem o layout
+\newcommand{\artsizes}{%
+  \renewcommand{\tiny}{\fontsize{5}{6}\selectfont}%
+  \renewcommand{\scriptsize}{\fontsize{7}{8}\selectfont}%
+  \renewcommand{\footnotesize}{\fontsize{8}{9.5}\selectfont}%
+  \renewcommand{\small}{\fontsize{9}{11}\selectfont}%
+  \fontsize{10}{12}\selectfont}
+% figura do artigo com \linewidth = #1 (coluna do artigo por padrao)
+\newcommand{\artfig}[2][8.8cm]{\begingroup\artsizes\setlength{\linewidth}{#1}\input{../figs/#2}\endgroup}
+% figura numerada: altura maxima #1, conteudo #2, legenda de uma linha #3
+\newcommand{\figura}[3]{%
+  \begin{figure}\centering
+    \begin{adjustbox}{max totalheight=#1, max width=\linewidth}#2\end{adjustbox}
+    \caption{#3}
+  \end{figure}}
+% lugar das raizes do T1 (CSV do Octave): eixo #1 em {X, Y}, estilo #2
+\newcommand{\rl}[2]{%
+  \addplot[#2] table[x=Re#11, y=Im#11, col sep=comma] {../../octave/lugar_das_raizes.csv};
+  \addplot[#2, forget plot] table[x=Re#14, y=Im#14, col sep=comma] {../../octave/lugar_das_raizes.csv};}
+\pgfplotsset{plano/.style={res, scale only axis, width=5cm, height=4.2cm, xlabel={$\sigma$}, ylabel={$j\omega$},
+  extra x ticks={0}, extra x tick style={grid=major, major grid style={black!50, solid}}, extra x tick labels={},
+  extra y ticks={0}, extra y tick style={grid=major, major grid style={black!50, solid}}, extra y tick labels={}}}
+
+\title{Controle por Realimentação de Estados de Guindastes do tipo Ponte}
+\subtitle{ELE223 -- Sistemas Lineares}
+\institute{UFRGS - Universidade Federal do Rio Grande do Sul}
+\useInstituteLogo{\includegraphics[height=2cm]{img/Logo-UFRGS-01.png}}
+\useInstituteThumb{img/logo_RGB.png}
+\author{Joe Ferreira Scholtz}
+\email{joefscholtz@gmail.com}
+\date{Dez 2026}
+
+\begin{document}
+
+\begin{frame}
+    \maketitle
+\end{frame}
+
+\makeatletter\def\@toctittle{Sumário}\makeatother
+\InsertTocFrame
+
+% =====================================================================
+\section{Modelagem}
+% =====================================================================
+
+\begin{frame}{Ponte rolante}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+      \figura{0.68\textheight}{\input{../crane_tikz}}{Ponte rolante e coordenadas.}
+    \column{0.43\textwidth}
+      \begin{itemize}
+        \item Juntas atuadas: $x$, $y$, $l$
+        \item Ângulos não atuados: $\theta_x$, $\theta_y$
+        \item Sistema \textbf{subatuado} e não linear
+      \end{itemize}
+      \vspace{3mm}
+      \begin{block}{Objetivo}
+        Transportar a carga entre obstáculos sem oscilação
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Euler-Lagrange}
+  \begin{equation*}
+    L = K - P, \qquad
+    \frac{d}{dt}\frac{\partial L}{\partial \dot q_i} - \frac{\partial L}{\partial q_i}
+    + \frac{\partial R}{\partial \dot q_i} = f_i
+  \end{equation*}
+  \begin{align*}
+    K &= \tfrac12\left(M_x\dot x^2 + M_y\dot y^2 + M_l\dot l^2\right) + \tfrac12 m v_m^2 \\
+    P &= -mgl\cos\theta_x\cos\theta_y \\
+    R &= \tfrac12\left(D_x\dot x^2 + D_y\dot y^2 + D_l\dot l^2\right)
+  \end{align*}
+  \begin{equation*}
+    \mathbf q = [x\ \ y\ \ l\ \ \theta_x\ \ \theta_y]^T, \qquad
+    \mathbf f = [f_x\ \ f_y\ \ f_l\ \ 0\ \ 0]^T
+  \end{equation*}
+\end{frame}
+
+\begin{frame}{Modelo não linear}
+  \centering
+  \begin{adjustbox}{max width=\textwidth, max totalheight=0.8\textheight}
+  \begin{minipage}{17cm}
+  \begin{align*}
+    f_x &= (M_x + m)\ddot{x} + ml\cos\theta_x\cos\theta_y\ddot{\theta}_x - ml\sin\theta_x\sin\theta_y\ddot{\theta}_y
+          + m\sin\theta_x\cos\theta_y\ddot{l} + D_x\dot{x} + 2m\cos\theta_x\cos\theta_y\dot{l}\dot{\theta}_x \\
+        &\quad - 2m\sin\theta_x\sin\theta_y\dot{l}\dot{\theta}_y - ml\sin\theta_x\cos\theta_y\dot{\theta}_x^2
+          - 2ml\cos\theta_x\sin\theta_y\dot{\theta}_x\dot{\theta}_y - ml\sin\theta_x\cos\theta_y\dot{\theta}_y^2 \\
+    f_y &= (M_y + m)\ddot{y} + ml \cos\theta_y\ddot{\theta}_y + m\sin\theta_y\ddot{l}
+          + D_y\dot{y} + 2m\cos\theta_y\dot{l}\dot{\theta}_y - ml\sin\theta_y\dot{\theta}_y^2 \\
+    f_l &= (M_l + m)\ddot{l} + m\sin\theta_x\cos\theta_y\ddot{x} + m\sin\theta_y\ddot{y} + D_l\dot{l}
+          - ml\cos^2\theta_y\dot{\theta}_x^2 - ml\dot{\theta}_y^2 - mg\cos\theta_x\cos\theta_y \\
+    0 &= ml^2\cos^2\theta_y\ddot{\theta}_x + ml\cos\theta_x\cos\theta_y\ddot{x} + 2ml\cos^2\theta_y\dot{l}\dot{\theta}_x
+          - 2ml^2\sin\theta_y\cos\theta_y\dot{\theta}_x\dot{\theta}_y + mgl\sin\theta_x\cos\theta_y \\
+    0 &= ml^2\ddot{\theta}_y + ml\cos\theta_y\ddot{y} - ml\sin\theta_x\sin\theta_y\ddot{x} + 2ml\dot{l}\dot{\theta}_y
+          + ml^2\cos\theta_y\sin\theta_y\dot{\theta}_x^2 + mgl\cos\theta_x\sin\theta_y
+  \end{align*}
+  \end{minipage}
+  \end{adjustbox}
+\end{frame}
+
+\begin{frame}{Forma matricial}
+  \begin{equation*}
+    \mathbf{M}(\mathbf{q})\ddot{\mathbf{q}}+\mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})\dot{\mathbf{q}}+\mathbf{D}\dot{\mathbf{q}}+\mathbf{g}(\mathbf{q}) = \mathbf{f}
+  \end{equation*}
+  \vspace{2mm}
+  \begin{equation*}
+    \mathbf{M}(\mathbf{q}) = \begin{bmatrix}
+      m_{11} & 0 & m_{13} & m_{14} & m_{15} \\
+      0 & m_{22} & m_{23} & 0 & m_{25} \\
+      m_{31} & m_{32} & m_{33} & 0 & 0 \\
+      m_{41} & 0 & 0 & m_{44} & 0 \\
+      m_{51} & m_{52} & 0 & 0 & m_{55}
+    \end{bmatrix}, \qquad
+    \mathbf g(\mathbf q) = \begin{bmatrix} 0 \\ 0 \\ -mg\cos\theta_x\cos\theta_y \\ mgl\sin\theta_x\cos\theta_y \\ mgl\cos\theta_x\sin\theta_y \end{bmatrix}
+  \end{equation*}
+  \vspace{1mm}
+  \centering
+  $\mathbf D = \operatorname{diag}(D_x, D_y, D_l, 0, 0)$, \qquad $\mathbf M(\mathbf q) \succ 0$ para $l > 0$, $|\theta_y| < \pi/2$
+\end{frame}
+
+\begin{frame}{Aproximação em torno do equilíbrio}
+  \begin{columns}[c]
+    \column{0.42\textwidth}
+      \begin{itemize}
+        \item $|\theta|, |\dot\theta| \ll 1$: $\ \sin\theta \approx \theta$, $\cos\theta \approx 1$
+        \item $|\ddot x|, |\ddot y|, |\ddot l| \ll g$
+        \item $l$ constante ou lentamente variável
+      \end{itemize}
+    \column{0.56\textwidth}
+      \begin{align*}
+        (M_x+m)\ddot{x}+D_x\dot{x}+ml\ddot{\theta}_x &= f_x\\
+        (M_y+m)\ddot{y}+D_y\dot{y}+ml\ddot{\theta}_y &= f_y\\
+        (M_l+m)\ddot{l}+D_l\dot{l}-mg &= f_l\\
+        l\ddot{\theta}_x+\ddot{x}+g{\theta}_x &= 0\\
+        l\ddot{\theta}_y+\ddot{y}+g{\theta}_y &= 0
+      \end{align*}
+  \end{columns}
+  \vspace{3mm}
+  \begin{block}{Modelo quasi-LPV: 3 subsistemas desacoplados}
+    \centering
+    $\dot{\mathbf x} = \mathbf A(l)\mathbf x + \mathbf B_g(l)\mathbf g_0 + \mathbf B_F(l)\mathbf f, \qquad
+    \mathbf x = [\dot{\mathbf q}^T\ \ \mathbf q^T]^T$
+  \end{block}
+\end{frame}
+
+\begin{frame}{Autovalores}
+  \figura{0.72\textheight}{%
+  \begin{tikzpicture}
+    \begin{axis}[plano, title={Plano complexo}, xmin=-28, xmax=2, ymin=-11, ymax=11,
+        legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize}]
+      \addplot[only marks, mark=*, mark size=1.6pt, blue] coordinates {(0,0) (-16.54,0) (-16.69,0)};
+      \addlegendentry{Ponte}
+      \addplot[only marks, mark=square*, mark size=1.6pt, red] coordinates {(-25.84,0) (-25.95,0)};
+      \addlegendentry{Carro}
+      \addplot[only marks, mark=x, mark size=3.5pt, very thick, green!50!black] coordinates {(-20.82,0)};
+      \addlegendentry{Içamento}
+      \rl{X}{blue, very thick, forget plot}
+      \rl{Y}{red, very thick, forget plot}
+    \end{axis}
+  \end{tikzpicture}\hspace{8mm}%
+  \begin{tikzpicture}
+    \begin{axis}[plano, title={Polos complexos (zoom)}, xmin=-0.1, xmax=0.005, ymin=0, ymax=11,
+        xtick={-0.1,-0.05,0}, /pgf/number format/fixed,
+        legend style={at={(0.03,0.03)}, anchor=south west, font=\scriptsize}]
+      \rl{X}{blue, very thick}
+      \addlegendentry{Ponte}
+      \rl{Y}{red, very thick, dashed}
+      \addlegendentry{Carro}
+      \node[font=\scriptsize, anchor=west] at (axis cs:-0.083,10.2) {$l = 0{,}1$ m};
+      \node[font=\scriptsize, anchor=north east] at (axis cs:-0.012,2.9) {$l = 1{,}0$ m};
+    \end{axis}
+  \end{tikzpicture}}{Autovalores dos subsistemas para $l \in [0{,}1;\ 1{,}0]$ m.}
+\end{frame}
+
+\begin{frame}{Forma canônica modal ($l_0 = 0{,}55$ m)}
+  \begin{equation*}
+    \mathbf x_i = \mathbf V_i\mathbf z_i \quad\Rightarrow\quad
+    \dot{\mathbf z}_i = \mathbf\Lambda_i\mathbf z_i + \bar{\mathbf B}_{Fi} f_i, \qquad y_i = \bar{\mathbf C}_i\mathbf z_i
+  \end{equation*}
+  \vspace{3mm}
+  \begin{align*}
+    \lambda_x &= \{\,0,\ -16{,}67,\ -0{,}020 \pm 4{,}228j\,\} \\
+    \lambda_y &= \{\,0,\ -25{,}94,\ -0{,}013 \pm 4{,}225j\,\} \\
+    \lambda_l &= \{\,0,\ -20{,}82\,\}
+  \end{align*}
+  \vspace{2mm}
+  \begin{equation*}
+    G_x(s) = \frac{X(s)}{F_x(s)} = \frac{0{,}006749 s^2 + 0{,}1204}{s^4 + 16{,}71 s^3 + 18{,}54 s^2 + 298 s}
+  \end{equation*}
+\end{frame}
+
+% =====================================================================
+\section{Malha aberta}
+% =====================================================================
+
+\begin{frame}{Resposta à entrada zero}
+  \begin{columns}[c]
+    \column{0.6\textwidth}
+      \figura{0.7\textheight}{\artfig{ma_livre}}{Ângulo $\theta_x$ com $\theta_0 = 5^\circ$ e $30^\circ$.}
+    \column{0.38\textwidth}
+      \begin{itemize}
+        \item $5^\circ$: modelos coincidem
+        \item $30^\circ$: linearização diverge
+        \item Oscilação persiste por minutos
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Resposta ao estado zero}
+  \begin{columns}[t]
+    \column{0.49\textwidth}
+      \figura{0.6\textheight}{\artfig{ma_degrau}}{Degraus de força nas juntas.}
+    \column{0.49\textwidth}
+      \figura{0.6\textheight}{\artfig{ma_icando}}{Descida da carga com $\theta_0 = 5^\circ$.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Análise para todo $l > 0$}
+  \begin{equation*}
+    \det(s\mathbf I - \mathbf A_x) = \frac{s\,p(s)}{M_x l}, \qquad
+    a_2a_1 - a_3a_0 = D_x\,m\,g\,l > 0
+  \end{equation*}
+  \begin{equation*}
+    \det\mathcal C_x = -\frac{g^2}{M_x^4 l^4} \neq 0, \qquad
+    \det\mathcal O_x = -\frac{m^2g^2}{M_x^2} \neq 0 \ \text{ com } \mathbf C_x = [0\ \ 0\ \ 1\ \ 0]
+  \end{equation*}
+  \vspace{3mm}
+  \begin{block}{Para todo $l > 0$}
+    \begin{itemize}
+      \item Estável no sentido de Lyapunov, não assintoticamente
+      \item Controlável pela força da junta
+      \item Observável medindo só a posição da junta, sem medir $\theta$, pois $m > 0$
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\section{Trajetória}
+% =====================================================================
+
+\begin{frame}{Cenário e trajetória}
+  \begin{columns}[t]
+    \column{0.44\textwidth}
+      \figura{0.6\textheight}{\artfig{cenario}}{Obstáculos e caminho do A*.}
+    \column{0.54\textwidth}
+      \figura{0.6\textheight}{\artfig{trajetoria_ref}}{Referência da carga e esforço $u_{ff}$.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Feedforward por planicidade diferencial}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \small
+      Saída plana: posição da carga $p = x + l\theta_x$
+      \begin{align*}
+        \theta_{x,r} &= -\frac{\ddot p}{g}, \qquad x_r = p + \frac{l}{g}\ddot p \\
+        u_{ff,x} &= (M_x+m)\ddot p + D_x\dot p \\ &\quad + \frac{l}{g}\left(M_x p^{(4)} + D_x\dddot p\right)
+      \end{align*}
+      $s(\tau) = 35\tau^4 - 84\tau^5 + 70\tau^6 - 20\tau^7$
+
+      \vspace{3mm}
+      Perfil imposto à carga com $u_{ff}$: ângulo residual $< 0{,}01^\circ$
+    \column{0.48\textwidth}
+      \figura{0.6\textheight}{\artfig{perfis}}{Perfil imposto à junta.}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Controlador}
+% =====================================================================
+
+\begin{frame}{Projeto do controlador}
+  \begin{columns}[c]
+    \column{0.52\textwidth}
+      \figura{0.62\textheight}{\input{../figs/blocos_mf}}{Diagrama de malha fechada.}
+    \column{0.46\textwidth}
+      \small
+      \begin{itemize}
+        \item $|\theta| \le 10^\circ$, $|e| \le 20$ mm, $e_{rampa} \le 20$ mm
+        \item Integral, \textbf{FF + integral}, Integral dupla
+        \item Polos: atrito mantido, $\zeta = 0{,}7$ em $\omega_0(l)$, múltiplo em $-3$ rad/s
+        \item $\mathbf K(l)$: 37 pontos, $l$ amostrado a 1 kHz
+        \item Anti-windup por back-calculation
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Trajetória nominal}
+  \figura{0.7\textheight}{\input{figs/nominal_slide}}{Trajetória nominal no modelo não linear.}
+\end{frame}
+
+\begin{frame}{Trajetória de estresse}
+  \begin{columns}[c]
+    \column{0.36\textwidth}
+      \figura{0.64\textheight}{\artfig{controle_estresse}}{Estresse ($\lambda = 0{,}8$).}
+    \column{0.62\textwidth}
+      \begin{table}
+        \caption{Métricas no eixo $x$ (mm, graus, N).}
+        \small
+        \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_x}}\end{adjustbox}
+      \end{table}
+      \centering
+      FF + integral: erro $\approx 0$ e sem saturação
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Observador}
+% =====================================================================
+
+\begin{frame}{Observador de Luenberger}
+  \begin{columns}[c]
+    \column{0.52\textwidth}
+      \small
+      \begin{equation*}
+        \dot{\hat{\mathbf x}}_i = \mathbf A_i(l)\hat{\mathbf x}_i + \mathbf B_{Fi}(l)\,\mathrm{sat}(u_i)
+        + \mathbf L_i(l)\left(y_i - \mathbf C_i\hat{\mathbf x}_i\right)
+      \end{equation*}
+      \begin{itemize}
+        \item Mede apenas $x$, $y$ e $l$
+        \item Polos $= \alpha \times$ polos de MF, $\alpha = 3$
+        \item Converge em $0{,}61$ s, sem saturar
+      \end{itemize}
+    \column{0.46\textwidth}
+      \figura{0.55\textheight}{\artfig{observador_estimacao}}{Erro de estimação do ângulo.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ângulo inicial desconhecido}
+  \figura{0.7\textheight}{\input{figs/observador_slide}}{Trajetória nominal com $\theta_0 = 3^\circ$ desconhecido.}
+\end{frame}
+
+% =====================================================================
+\section{Conclusão}
+% =====================================================================
+
+\begin{frame}{Conclusão}
+  \begin{itemize}
+    \item Modelo qLPV desacoplado: controlável e observável para todo $l > 0$
+    \item Feedforward por planicidade: seguimento sem oscilação residual
+    \item FF + integral: único que atende a todos os requisitos
+    \item Observador: mesmo desempenho medindo só as juntas
+  \end{itemize}
+\end{frame}
+
+\end{document}
