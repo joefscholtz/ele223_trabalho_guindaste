@@ -6,12 +6,11 @@
   \addplot[lti]  table[x=t, y expr=\thisrow{thx_lti}*57.29578]  {\csvd{#1}};}
 \begin{tikzpicture}
 \begin{groupplot}[res,
-    group style={group size=2 by 3, horizontal sep=0.9cm, vertical sep=0.3cm,
+    group style={group size=2 by 3, horizontal sep=1.0cm, vertical sep=0.25cm,
                  xticklabels at=edge bottom, xlabels at=edge bottom},
-    width=0.52\textwidth, height=3.2cm, xmin=0, xmax=10, xlabel={$t$ (s)}]
+    width=0.56\linewidth, height=2.7cm, max space between ticks=14, xmin=0, xmax=10, xlabel={$t$ (s)}]
   \nextgroupplot[title={$\theta_0 = 5^\circ$}, ylabel={$\theta_x$ ($^\circ$)}]
   \malivre{ma_livre_th5_l020}
-  \legend{NL, qLPV, LTI}
   \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}20$ m};
   \nextgroupplot[title={$\theta_0 = 30^\circ$}]
   \malivre{ma_livre_th30_l020}
@@ -22,8 +21,10 @@
   \nextgroupplot
   \malivre{ma_livre_th30_l055}
   \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}55$ m};
-  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}]
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}, legend columns=3,
+      legend style={at={(1.15,0)}, anchor=north, yshift=-0.85cm, font=\scriptsize}]
   \malivre{ma_livre_th5_l090}
+  \legend{NL, qLPV, LTI}
   \node[font=\tiny, fill=white, anchor=south west] at (rel axis cs:0.01,0.02) {$l=0{,}90$ m};
   \nextgroupplot
   \malivre{ma_livre_th30_l090}

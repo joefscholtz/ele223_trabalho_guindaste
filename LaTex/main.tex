@@ -10,6 +10,7 @@
 \usepackage{dsfont}
 \graphicspath{{images}}
 \usepackage{adjustbox}
+\usepackage{multirow}
 
 \usepackage{tikz}
 \usepackage{tikz-3dplot}
@@ -959,9 +960,9 @@ Antes de se obter as funções de transferência de cada subsistema a partir de 
 
 Por definição, funções de transferência $G(s)$ modelam puramente a relação de entrada e saída da dinâmica transitória de um sistema para condições iniciais nulas e ausência de distúrbios externos. O vetor da gravidade $\mathbf{g}_0 = [0, 0, -mg, 0, 0]^T$ atua no sistema de forma externa, configurando-se como um distúrbio constante nesse ponto de vista. 
 
-Como as componentes de $\mathbf{g}_0$ para os eixos $X$ e $Y$ são nulas, o produto $\mathbf{B}_g\mathbf{g}_0$ não tem efeito translação horizontal da Ponte e do Carro. No subsistema de içamento $L$, a componente $-mg$ não altera os polos do sistema, servindo apenas para deslocar o ponto de equilíbrio do esforço de sustentação. Portanto, para a obtenção das funções de transferência $\frac{Y(s)}{U(s)}$ de cada subsistema, o termo $\mathbf{B}_g\mathbf{g}_0$ será ignorado e o foco da análise recai exclusivamente sobre as matrizes $\mathbf{A}$, $\mathbf{B}_F$, $\mathbf{C}$ e $\mathbf{D}$.
+Como as componentes de $\mathbf{g}_0$ para os eixos $X$ e $Y$ são nulas, o produto $\mathbf{B}_g\mathbf{g}_0$ não tem efeito translação horizontal da Ponte e do Carro. No subsistema de içamento $L$, a componente $-mg$ não altera os polos do sistema, servindo apenas para deslocar o ponto de equilíbrio do esforço de sustentação. Portanto, para a obtenção das funções de transferência $\frac{Y(s)}{U(s)}$ de cada subsistema, o termo $\mathbf{B}_g\mathbf{g}_0$ será ignorado e o foco da análise recai exclusivamente sobre as matrizes $\mathbf{A}$, $\mathbf{B}_F$, $\mathbf{C}$ e $\mathbf{E}$.
 
-Abaixo são calculadas as funções de transferência $G(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B}_F + \mathbf{D}$ para os três subsistemas, utilizando $l_0 = 0{,}55$ \si{m}.
+Abaixo são calculadas as funções de transferência $G(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B}_F + \mathbf{E}$ para os três subsistemas, utilizando $l_0 = 0{,}55$ \si{m}.
 
 \subsubsection{Subsistema da Ponte}
 Conforme fundamentado, como o componente de $\mathbf{g}_0$ atrelado ao grau de liberdade $x$ é nulo ($\mathbf{g}_{0x} = 0$), a dinâmica de malha aberta origina a seguinte função de transferência:
@@ -1003,18 +1004,18 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Resposta temporal à entrada zero para diferentes condições iniciais}
 
-[TEXTO: $\delta\mathbf f = 0$ (isto é, $f_x=f_y=0$, $f_l=-mg$) e $\theta_x(0)=\theta_y(0)=\theta_0$; solução analítica pela forma modal; frequência e amortecimento do par pendular em função de $l$; divergência NL $\times$ linear com a amplitude.]
+[TEXTO: $\delta\mathbf f = 0$ (isto é, $f_x=f_y=0$, $f_l=-mg$) e $\theta_x(0)=\theta_y(0)=\theta_0$; solução analítica pela forma modal; frequência e amortecimento dos polos complexos em função de $l$; divergência NL $\times$ linear com a amplitude.]
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
   \centering
   \input{figs/ma_livre}
   \caption{Resposta à entrada zero: $\theta_x(t)$ para $\theta_0 = 5^\circ$ e $30^\circ$ em $l \in \{0{,}20;\ 0{,}55;\ 0{,}90\}$ \si{m}. Modelos NL, qLPV e LTI.}
   \label{fig:ma_livre}
-\end{figure*}
+\end{figure}
 
 \subsection{Resposta temporal ao estado zero para referências de interesse}
 
-[TEXTO: degraus de esforço em torno do equilíbrio; integrador nos eixos $x$, $y$ e $l$ (rampa em regime); degrau de içamento durante um balanço, em que o qLPV acompanha a variação de $l$ e o LTI não.]
+[TEXTO: degraus de esforço em torno do equilíbrio; integrador nos eixos $x$, $y$ e $l$ (rampa em regime); degrau de içamento com ângulo inicial, em que o qLPV acompanha a variação de $l$ e o LTI não.]
 
 \begin{figure}[H]
   \centering
@@ -1026,27 +1027,69 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 \begin{figure}[H]
   \centering
   \input{figs/ma_icando}
-  \caption{Degrau de $+20$ \si{N} em $f_l$ (descida da carga) durante um balanço inicial de $5^\circ$: comprimento do cabo e balanço nos modelos NL, qLPV e LTI.}
+  \caption{Degrau de $+20$ \si{N} em $f_l$ (descida da carga) com ângulo inicial de $5^\circ$: comprimento do cabo e ângulo nos modelos NL, qLPV e LTI.}
   \label{fig:ma_icando}
 \end{figure}
 
 \begin{table}[H]
   \centering
-  \caption{Erro RMS dos modelos linearizados em relação ao NL, nos ensaios de malha aberta.}
-  \label{tab:ma_rmse}
-  \resizebox{\linewidth}{!}{\input{\texd{malha_aberta_rmse}}}
+  \caption{Erro RMS dos modelos linearizados em relação ao NL no eixo $x$ (posição em mm, ângulo em graus).}
+  \label{tab:ma_rmse_x}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{malha_aberta_rmse_x}}\end{adjustbox}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Erro RMS dos modelos linearizados em relação ao NL no eixo $y$ (posição em mm, ângulo em graus).}
+  \label{tab:ma_rmse_y}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{malha_aberta_rmse_y}}\end{adjustbox}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Erro RMS dos modelos linearizados em relação ao NL no eixo $l$ (posição em mm).}
+  \label{tab:ma_rmse_l}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{malha_aberta_rmse_l}}\end{adjustbox}
 \end{table}
 
 \subsection{Estabilidade, controlabilidade e observabilidade}
 
-[TEXTO: um autovalor simples em zero e os demais no semiplano esquerdo (estável no sentido de Lyapunov, não assintoticamente); teste PBH com $\mathbf y = $ posição da junta: postos completos para todo $l \in [0{,}1;\ 1{,}0]$ \si{m}, de modo que a decomposição de Kalman é trivial.]
+Como $\mathbf A(l)$ é bloco-diagonal nos subsistemas $\Gamma_x$, $\Gamma_y$ e $\Gamma_l$, as três propriedades podem ser verificadas em cada subsistema separadamente. Os subsistemas da Ponte e do Carro têm a mesma estrutura, de modo que basta analisar $\Gamma_x$; os resultados valem para $\Gamma_y$ com $M_y$ e $D_y$ no lugar de $M_x$ e $D_x$. Mostra-se a seguir que as propriedades valem para todo $l > 0$, e não apenas nos pontos do intervalo de operação.
 
-\begin{table}[H]
-  \centering
-  \caption{Autovalores e teste PBH de controlabilidade e observabilidade dos subsistemas.}
-  \label{tab:pbh}
-  \resizebox{\linewidth}{!}{\input{\texd{controlabilidade}}}
-\end{table}
+\subsubsection{Estabilidade}
+O polinômio característico de $\mathbf A_x(l)$ é
+\begin{equation}
+  \det\left(s\mathbf I - \mathbf A_x\right) = \frac{s\,p(s)}{M_x l},
+  \label{eq:polcar_x}
+\end{equation}
+com
+\begin{equation}
+  p(s) = M_x l\, s^3 + D_x l\, s^2 + (M_x + m) g\, s + D_x g .
+\end{equation}
+Pelo critério de Routh-Hurwitz, o polinômio cúbico $a_3 s^3 + a_2 s^2 + a_1 s + a_0$ tem todas as raízes no semiplano esquerdo aberto se, e somente se, todos os coeficientes forem positivos e $a_2 a_1 > a_3 a_0$. Para $p(s)$, os coeficientes são positivos para todo $l > 0$, e
+\begin{equation}
+  a_2 a_1 - a_3 a_0 = D_x l\,(M_x + m)\,g - M_x l\, D_x g = D_x\, m\, g\, l > 0 .
+\end{equation}
+Assim, para todo $l > 0$, $\mathbf A_x(l)$ tem um autovalor simples em $s = 0$ e três autovalores com parte real negativa. Para o subsistema de içamento, os autovalores são $0$ e $-D_l/(M_l + m)$, independentes de $l$. Em todos os subsistemas o autovalor nulo é simples, de modo que o sistema é estável no sentido de Lyapunov, mas não assintoticamente estável. Pela mesma razão, ele não é BIBO estável: um esforço constante produz uma rampa na posição.
+
+\subsubsection{Controlabilidade}
+A matriz de controlabilidade $\boldsymbol{\mathcal C}_x = [\mathbf B_{Fx}\ \ \mathbf A_x\mathbf B_{Fx}\ \ \mathbf A_x^2\mathbf B_{Fx}\ \ \mathbf A_x^3\mathbf B_{Fx}]$ tem determinante
+\begin{equation}
+  \det \boldsymbol{\mathcal C}_x = -\frac{g^2}{M_x^4\, l^4},
+\end{equation}
+que é finito e não nulo para todo $l > 0$. Logo, $\operatorname{posto}\boldsymbol{\mathcal C}_x = 4$ e $\Gamma_x$ é controlável para todo $l > 0$. Para o içamento,
+\begin{equation}
+  \boldsymbol{\mathcal C}_l = \begin{bmatrix} \frac{1}{M_l+m} & -\frac{D_l}{(M_l+m)^2} \\[4pt] 0 & \frac{1}{M_l+m} \end{bmatrix}, \quad
+  \det \boldsymbol{\mathcal C}_l = \frac{1}{(M_l+m)^2} \neq 0 .
+\end{equation}
+
+\subsubsection{Observabilidade}
+Com a posição da junta como saída, $\mathbf C_x = [0\ \ 0\ \ 1\ \ 0]$, a matriz de observabilidade é
+\begin{equation}
+  \boldsymbol{\mathcal O}_x = \begin{bmatrix} \mathbf C_x \\ \mathbf C_x\mathbf A_x \\ \mathbf C_x\mathbf A_x^2 \\ \mathbf C_x\mathbf A_x^3 \end{bmatrix} =
+  \begin{bmatrix} 0 & 0 & 1 & 0 \\ 1 & 0 & 0 & 0 \\ -\frac{D_x}{M_x} & 0 & 0 & \frac{mg}{M_x} \\[4pt] \frac{D_x^2}{M_x^2} & \frac{mg}{M_x} & 0 & -\frac{D_x m g}{M_x^2} \end{bmatrix},
+\end{equation}
+com $\det \boldsymbol{\mathcal O}_x = -m^2 g^2 / M_x^2$, que não depende de $l$ e é não nulo sempre que $m > 0$. Para o içamento, $\boldsymbol{\mathcal O}_l = \left[\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\right]$, com determinante $-1$. Portanto, todos os subsistemas são controláveis e observáveis para todo $l > 0$. Em particular, o ângulo $\theta_x$ pode ser estimado apenas a partir da medida de $x$, e isso só é possível porque a carga tem massa ($m > 0$): é a reação da carga sobre a Ponte que torna o ângulo visível na posição.
 
 \section{Geração de Trajetória de Referência}
 
@@ -1065,12 +1108,12 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Perfil temporal}
 
-[TEXTO: trapézio, quíntico e polinômio de grau 7, $s(\tau)=35\tau^4-84\tau^5+70\tau^6-20\tau^7$; continuidade até o jerk; balanço residual por perfil.]
+[TEXTO: trapézio, quíntico e polinômio de grau 7, $s(\tau)=35\tau^4-84\tau^5+70\tau^6-20\tau^7$; continuidade até o jerk; ângulo residual por perfil.]
 
 \begin{figure}[H]
   \centering
   \input{figs/perfis}
-  \caption{Balanço $\theta_x$ com as juntas seguindo exatamente cada perfil na trajetória nominal; entre parênteses, o balanço residual após a parada.}
+  \caption{Ângulo $\theta_x$ com as juntas seguindo exatamente cada perfil na trajetória nominal; entre parênteses, o ângulo residual após a parada.}
   \label{fig:perfis}
 \end{figure}
 
@@ -1080,7 +1123,7 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Duração dos trechos}
 
-[TEXTO: regras cinemáticas (velocidade, aceleração, períodos pendulares) e regra de esforço: cada trecho dura o necessário para que $\max|u_{ff}| \le 0{,}7\,f_{max}$, com $f_{max} = K_a V_{max}$ (Tabela 10 de \cite{thiago2026}: $714$, $766$ e $189$ \si{N}); cenário de estresse com $\max|u_{ff}| = 0{,}95\,f_{max}$.]
+[TEXTO: regras cinemáticas (velocidade, aceleração, períodos de oscilação) e regra de esforço: cada trecho dura o necessário para que $\max|u_{ff}| \le 0{,}7\,f_{max}$, com $f_{max} = K_a V_{max}$ (Tabela 10 de \cite{thiago2026}: $714$, $766$ e $189$ \si{N}); cenário de estresse com $\max|u_{ff}| = 0{,}95\,f_{max}$.]
 
 \begin{figure}[H]
   \centering
@@ -1095,63 +1138,77 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \subsection{Projetos de controlador}
 
-[TEXTO: alocação de polos (Ackermann) no sistema aumentado; polos: atrito mantido, par pendular com $\zeta=0{,}7$ em $\omega_0(l)$ e polo múltiplo em $-\omega_p$, $\omega_p = 3$ rad/s; controladores Integral, FF + integral e Integral dupla; erro em rampa $e_{ss} = v\tau$; agendamento: grade de \metrica{ctrl-sched_pontos} pontos ($\Delta l = $ \metrica{ctrl-sched_dl} \si{mm}), interpolação linear, $l$ amostrado a \metrica{ctrl-sched_rate} \si{Hz}; saturação e anti-windup por back-calculation, $\dot x_a = e + (\mathrm{sat}(u)-u)/(k_i T_t)$, $T_t = 1/\omega_p$.]
+[TEXTO: alocação de polos (Ackermann) no sistema aumentado; polos: atrito mantido, polos complexos com $\zeta=0{,}7$ e frequência natural $\omega_0(l)$ e polo múltiplo em $-\omega_p$, $\omega_p = 3$ rad/s; controladores Integral, FF + integral e Integral dupla; erro em rampa $e_{ss} = v\tau$; agendamento: grade de \metrica{ctrl-sched_pontos} pontos ($\Delta l = $ \metrica{ctrl-sched_dl} \si{mm}), interpolação linear, $l$ amostrado a \metrica{ctrl-sched_rate} \si{Hz}; saturação e anti-windup por back-calculation, $\dot x_a = e + (\mathrm{sat}(u)-u)/(k_i T_t)$, $T_t = 1/\omega_p$.]
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
   \centering
   \input{figs/blocos_mf}
-  \caption{Diagrama de simulação em malha fechada para cada eixo $i \in \{x, y, l\}$. Os blocos com seta diagonal são agendados no $l$ medido. Sem observador, $\hat{\mathbf x}_i = \mathbf x_i$.}
+  \caption{Diagrama de simulação em malha fechada para cada eixo $i \in \{x, y, l\}$. $\mathbf K_i$, $k_i$ e $\mathbf L_i$ são agendados no $l$ medido. Sem observador, $\hat{\mathbf x}_i = \mathbf x_i$.}
   \label{fig:blocos_mf}
-\end{figure*}
+\end{figure}
 
 \begin{table}[H]
   \centering
   \caption{Polos de malha fechada alocados ($\zeta = 0{,}7$, $\omega_p = 3$ rad/s).}
   \label{tab:polos}
-  \resizebox{\linewidth}{!}{\input{\texd{controle_polos}}}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_polos}}\end{adjustbox}
 \end{table}
 
 \begin{table}[H]
   \centering
   \caption{Erro constante em rampa (LTI em $l_0$) e atendimento do requisito de $20$ \si{mm}.}
   \label{tab:rampa}
-  \resizebox{\linewidth}{!}{\input{\texd{controle_rampa}}}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_rampa}}\end{adjustbox}
 \end{table}
 
 \subsection{Resultados}
 
 \subsubsection{Trajetória nominal}
 
-[TEXTO: análise da Figura \ref{fig:controle_nominal} e da Tabela \ref{tab:controle_metricas}.]
+[TEXTO: análise da Figura \ref{fig:controle_nominal} e da Tabelas \ref{tab:controle_metricas_x} a \ref{tab:controle_metricas_l}.]
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
   \centering
   \input{figs/controle_nominal}
-  \caption{Trajetória nominal no modelo não linear: posição da carga e referência, erro de seguimento, balanço e esforço aplicado, para os controladores e o feedforward puro.}
+  \caption{Trajetória nominal no modelo não linear: posição da carga e referência, erro de seguimento, ângulo e esforço aplicado, para os controladores e o FF puro.}
   \label{fig:controle_nominal}
-\end{figure*}
+\end{figure}
 
 \subsubsection{Trajetória de estresse}
 
-[TEXTO: análise da Figura \ref{fig:controle_estresse}; nenhum caso atingiu a saturação.]
+[TEXTO: análise da Figura \ref{fig:controle_estresse}; nenhum caso saturou de forma relevante (a Integral dupla apenas toca os limites dos três eixos, por menos de 0,05\% do tempo).]
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
   \centering
   \input{figs/controle_estresse}
   \caption{Trajetória de estresse ($\max|u_{ff}| = 0{,}95\,f_{max}$) em malha fechada no modelo não linear.}
   \label{fig:controle_estresse}
-\end{figure*}
+\end{figure}
 
-\begin{table*}[!t]
+\begin{table}[H]
   \centering
-  \caption{Métricas de seguimento no modelo não linear (erros em mm, ângulos em graus, esforços em N).}
-  \label{tab:controle_metricas}
-  \resizebox{\textwidth}{!}{\input{\texd{controle_metricas}}}
-\end{table*}
+  \caption{Métricas de seguimento no eixo $x$, modelo não linear (erros em mm, ângulos em graus, esforços em N).}
+  \label{tab:controle_metricas_x}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_x}}\end{adjustbox}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Métricas de seguimento no eixo $y$, modelo não linear (erros em mm, ângulos em graus, esforços em N).}
+  \label{tab:controle_metricas_y}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_y}}\end{adjustbox}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Métricas de seguimento no eixo $l$, modelo não linear (erros em mm, esforços em N).}
+  \label{tab:controle_metricas_l}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{controle_metricas_l}}\end{adjustbox}
+\end{table}
 
 \section{Projeto de Observador}
 
-[TEXTO: especificações desejadas: estimar o balanço a partir da posição medida de cada junta ($\mathbf y_i = \mathbf C_i\mathbf x_i$, como no T1), convergir antes da acomodação da malha fechada e não levar o esforço à saturação.]
+[TEXTO: especificações desejadas: estimar o ângulo a partir da posição medida de cada junta ($\mathbf y_i = \mathbf C_i\mathbf x_i$, como no T1), convergir antes da acomodação da malha fechada e não levar o esforço à saturação.]
 
 \subsection{Projeto de observador}
 
@@ -1159,35 +1216,35 @@ Embora o esforço constante da gravidade atue ativamente neste eixo ($\mathbf{B}
 
 \begin{table}[H]
   \centering
-  \caption{Polos do observador ($\alpha = 3$) e norma do ganho $\mathbf L(l)$.}
+  \caption{Polos do observador ($\alpha = 3$).}
   \label{tab:obs_polos}
-  \resizebox{\linewidth}{!}{\input{\texd{observador_polos}}}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{observador_polos}}\end{adjustbox}
 \end{table}
 
 \subsection{Resultados}
 
-[TEXTO: trajetória nominal partindo de um balanço $\theta_0 = 3^\circ$ desconhecido pelo observador ($\hat{\mathbf x}(0)$ em repouso); comparação malha aberta (FF puro) $\times$ malha fechada com estados medidos $\times$ malha fechada com observador.]
+[TEXTO: trajetória nominal partindo de um ângulo inicial $\theta_0 = 3^\circ$ desconhecido pelo observador ($\hat{\mathbf x}(0)$ em repouso); comparação FF puro $\times$ malha fechada com estados medidos $\times$ malha fechada com observador.]
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
   \centering
   \input{figs/observador_nominal}
-  \caption{Trajetória nominal com balanço inicial $\theta_0 = 3^\circ$ desconhecido: malha aberta (FF puro), malha fechada com estados medidos e com observador ($\alpha = 3$).}
+  \caption{Trajetória nominal com ângulo inicial $\theta_0 = 3^\circ$ desconhecido: FF puro, malha fechada com estados medidos e com observador ($\alpha = 3$).}
   \label{fig:observador_nominal}
-\end{figure*}
+\end{figure}
 
 \begin{figure}[H]
   \centering
   \input{figs/observador_estimacao}
-  \caption{Erro de estimação do balanço nos primeiros segundos da trajetória da Figura \ref{fig:observador_nominal}.}
+  \caption{Erro de estimação do ângulo nos primeiros segundos da trajetória da Figura \ref{fig:observador_nominal}.}
   \label{fig:observador_estimacao}
 \end{figure}
 
-\begin{table*}[!t]
+\begin{table}[H]
   \centering
-  \caption{Trajetória nominal com $\theta_0 = 3^\circ$: malha aberta $\times$ malha fechada sem e com observador (erros em mm, ângulos em graus, tempo em s, esforços em N).}
+  \caption{Trajetória nominal com ângulo inicial $\theta_0 = 3^\circ$: FF puro $\times$ malha fechada com estados medidos e com observador (erros em mm, ângulos em graus, tempo em s, esforços em N).}
   \label{tab:observador_final}
-  \resizebox{\textwidth}{!}{\input{\texd{observador_final}}}
-\end{table*}
+  \begin{adjustbox}{max width=\linewidth}\input{\texd{observador_final}}\end{adjustbox}
+\end{table}
 
 \section{Conclusão}
 

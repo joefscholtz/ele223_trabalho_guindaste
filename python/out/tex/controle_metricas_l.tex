@@ -1,0 +1,17 @@
+% config: 8aea240e59
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lrrrr}
+\hline
+Cenário & Controlador & RMSE & máx $|e|$ & máx $|f|$ \\
+\hline
+\multirow{4}{*}{Nominal} & FF puro & $0{,}01$ & $0{,}02$ & $132{,}08$ \\
+ & Integral & $12{,}50$ & $43{,}61$ & $131{,}06$ \\
+ & FF + integral & $0{,}00$ & $0{,}00$ & $132{,}08$ \\
+ & Integral dupla & $3{,}42$ & $11{,}88$ & $158{,}49$ \\
+\hline
+\multirow{4}{*}{Estresse} & FF puro & $0{,}02$ & $0{,}03$ & $179{,}61$ \\
+ & Integral & $15{,}26$ & $52{,}96$ & $156{,}45$ \\
+ & FF + integral & $0{,}00$ & $0{,}00$ & $179{,}61$ \\
+ & Integral dupla & $5{,}55$ & $20{,}04$ & $189{,}06$ \\
+\hline
+\end{tabular}

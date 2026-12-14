@@ -336,6 +336,7 @@ def metrics(res: dict, sc: dict, settle: float) -> dict:
         "max_thx": DEG * np.abs(q[:, 3]).max(),
         "max_thy": DEG * np.abs(q[:, 4]).max(),
         "residual": DEG * np.abs(q[after, 3:]).max(),
+        "res_x": DEG * np.abs(q[after, 3]).max(), "res_y": DEG * np.abs(q[after, 4]).max(),
         "folga": 1000 * float(clearance(pos, sc, sc["load_radius"], sc["load_radius"]).min()),
         "fx": np.abs(F[:, 0]).max(), "fy": np.abs(F[:, 1]).max(), "fl": np.abs(F[:, 2]).max(),
     }, e, pos

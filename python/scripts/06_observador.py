@@ -13,7 +13,8 @@ import numpy as np
 from crane.config import config_hash, force_limits, load, load_plant
 from crane.control import (DEG, SPECS, Gains, Observer, hold_refs, metrics, observer_poles,
                            settling_time, simulate, stress_lambda, trajectory_refs)
-from crane.export import out_path, write_csv, write_metric_macros, write_table
+from crane.export import (fixed, out_path, write_csv, write_grouped_table, write_metric_macros,
+                          write_table)
 from crane.planner import plan
 from crane.trajectory import Trajectory, durations
 
@@ -84,6 +85,11 @@ for scen, (refs, x0) in cases.items():
         m["est_thd"] = DEG * np.abs(est[:, 3:5]).max()
         m["est_v"] = 1000 * np.abs(est[:, 0:2]).max()
         m["t_est"] = float(res["t"][above[-1]]) if len(above) else 0.0
+        for j, ax_ in enumerate("xy"):
+            ej = DEG * np.abs(est[:, 8 + j])
+            m[f"est_th{ax_}"] = ej.max()
+            ab = np.where(ej > 0.1)[0]
+            m[f"t_est{ax_}"] = float(res["t"][ab[-1]]) if len(ab) else 0.0
         m["t_acom"] = settling_time(res["t"], S[:, 5:], rg["settle_deg"])
         m["sat"] = 100 * float(np.mean(np.any(np.abs(res["U"] - res["F"]) > 1e-9, axis=1)))
         # theta0 maximo sem saturar x/y (pico da realimentacao escala com theta0; so regulacao)
@@ -145,33 +151,42 @@ write_csv("obs_nominaltheta0_ffpuro", {
 results["obs_nominaltheta0_ffpuro"] = m
 macros.update({f"obs_nominaltheta0_ffpuro-{k}": v for k, v in m.items()})
 
-rows = []
-names = {"ffpuro": "MA (FF puro)", "estados": "MF, estados medidos",
-         chosen: f"MF, observador ($\\alpha={alpha:g}$)"}
+names = {"ffpuro": "FF puro", "estados": "Estados medidos",
+         chosen: f"Observador ($\\alpha={alpha:g}$)"}
 for v, lab in names.items():
     m = results[f"obs_nominaltheta0_{v}"]
-    obs = v == chosen
-    rows.append([lab, m["rmse_x"], m["rmse_y"], m["max_x"], m["max_y"], m["max_thx"],
-                 m["max_thy"], m["residual"], m["est_th"] if obs else "--",
-                 m["t_est"] if obs else "--", m["fx"], m["fy"]])
     print(f"  nominal theta0 {lab:28s} RMSE = ({m['rmse_x']:.1f},{m['rmse_y']:.1f}) mm  "
           f"res = {m['residual']:.2f}°  F = ({m['fx']:.0f},{m['fy']:.0f}) N")
-write_table("observador_final",
-            ["Realimentação", "RMSE $x$", "RMSE $y$", "máx $e_x$", "máx $e_y$",
-             r"máx $\theta_x$", r"máx $\theta_y$", r"$\theta$ res.", r"máx $|\tilde\theta|$",
-             r"$t_{est}$", "$f_x$", "$f_y$"], rows, tag)
-
-# polos e ganhos so do alpha escolhido (a varredura fica em observador_ganhos)
-rows = []
+groups = []
 for axis in "xy":
+    rows = []
+    for v, lab in names.items():
+        m = results[f"obs_nominaltheta0_{v}"]
+        obs = v == chosen
+        rows.append([lab] + [fixed(m[k]) for k in (f"rmse_{axis}", f"max_{axis}",
+                                                   f"max_th{axis}", f"res_{axis}")]
+                    + ([fixed(m[f"est_th{axis}"]), fixed(m[f"t_est{axis}"])] if obs else ["--", "--"])
+                    + [fixed(m[f"f{axis}"])])
+    groups.append((f"${axis}$", rows))
+write_grouped_table("observador_final",
+                    ["Eixo", "Realimentação", "RMSE", r"máx $|e|$", r"máx $|\theta|$",
+                     r"$\theta$ res.", r"máx $|\tilde\theta|$", r"$t_{est}$", r"máx $|f|$"],
+                    groups, tag)
+
+# polos do alpha escolhido, agrupados por eixo (a varredura fica em observador_ganhos)
+groups = []
+for axis in "xy":
+    rows = []
     for l in (p.l_min, p.l0, p.l_max):
         pol = observer_poles(axis, p, l, zeta, wp, alpha)
-        rows.append([f"${axis}$", l, pol[0].real, f"${pol[1].real:.2f} \\pm {abs(pol[1].imag):.2f}j$".replace(".", "{,}"),
-                     pol[3].real, np.linalg.norm(observers[chosen].gain(axis, l))])
+        rows.append([l, pol[0].real,
+                     f"${pol[1].real:.2f} \\pm {abs(pol[1].imag):.2f}j$".replace(".", "{,}"),
+                     pol[3].real])
+    groups.append((f"${axis}$", rows))
 pol = observer_poles("l", p, p.l0, zeta, wp, alpha)
-rows.append(["$l$", "--", pol[0].real, "--", pol[1].real, np.linalg.norm(observers[chosen].const_l)])
-write_table("observador_polos", ["Eixo", "$l$ (m)", "atrito", "par pendular", "posição",
-                                 r"$\|\mathbf{L}\|$"], rows, tag)
+groups.append(("$l$", [["--", pol[0].real, "--", pol[1].real]]))
+write_grouped_table("observador_polos", ["Eixo", "$l$ (m)", "polo real", "polos complexos",
+                                         r"polo em $-\alpha\omega_p$"], groups, tag)
 write_metric_macros("metricas_observador", macros, tag)
 
 fig, ax = plt.subplots(3, 1, figsize=(8, 8), sharex=True)

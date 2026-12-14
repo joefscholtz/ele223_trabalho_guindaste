@@ -15,7 +15,7 @@ from crane.config import config_hash, force_limits, load, load_plant
 from crane.control import (DEG, LABELS, SPECS, Gains, desired_poles, ff_peak, hold_refs, lag_time,
                            metrics, ramp_error, settling_time, simulate, stress_lambda,
                            trajectory_refs)
-from crane.export import out_path, write_csv, write_metric_macros, write_table
+from crane.export import fixed, write_grouped_table, out_path, write_csv, write_metric_macros, write_table
 from crane.planner import plan
 from crane.trajectory import Trajectory, durations
 
@@ -46,16 +46,18 @@ def tex(z: complex) -> str:
 
 
 # ------------------------------------------------------------------ polos
-rows = []
+groups = []
 for axis, lengths in (("x", (p.l_min, p.l0, p.l_max)), ("y", (p.l_min, p.l0, p.l_max)),
                       ("l", (p.l0,))):
+    rows = []
     for l in lengths:
         pol = desired_poles(axis, p, l, zeta, wp, 1)
         pair = tex(pol[1]) if axis != "l" else "--"
-        rows.append([f"${axis}$", "--" if axis == "l" else f"{l:.2f}".replace(".", "{,}"),
+        rows.append(["--" if axis == "l" else f"{l:.2f}".replace(".", "{,}"),
                      tex(pol[0]), pair, tex(-wp)])
-write_table("controle_polos", ["Eixo", "$l$ (m)", "atrito", "par pendular",
-                               "posição/integrador"], rows, tag)
+    groups.append((f"${axis}$", rows))
+write_grouped_table("controle_polos", ["Eixo", "$l$ (m)", "polo real", "polos complexos",
+                                       r"polo múltiplo em $-\omega_p$"], groups, tag)
 
 # --------------------------------------------------- erro constante em rampa
 print("\nerro constante em rampa (LTI fechado, l = l0)   requisito:",
@@ -105,7 +107,9 @@ def record(scen, name, res):
     macros.update({f"{key}-{k}": v for k, v in m.items()})
     S, F, U = res["S"], res["F"], res["U"]
     m["sat"] = 100 * float(np.mean(np.any(np.abs(U - F) > 1e-9, axis=1)))
-    macros[f"{key}-sat"] = m["sat"]
+    for j, ax_ in enumerate("xyl"):
+        m[f"sat_{ax_}"] = 100 * float(np.mean(np.abs(U[:, j] - F[:, j]) > 1e-9))
+    macros.update({f"{key}-{k}": m[k] for k in ("sat", "sat_x", "sat_y", "sat_l")})
     write_csv(key, {
         "t": res["t"], "x": S[:, 5], "y": S[:, 6], "l": S[:, 7],
         "thx": DEG * S[:, 8], "thy": DEG * S[:, 9],
@@ -162,14 +166,18 @@ out_path("tex", "limites.tex").write_text("\n".join([
     rf"\def\fmaxx{{{f_max[0]:.1f}}}", rf"\def\fmaxy{{{f_max[1]:.1f}}}",
     rf"\def\fmaxl{{{f_max[2]:.1f}}}", rf"\def\tnominal{{{t_end['nominal']:.2f}}}",
     rf"\def\testresse{{{t_end['estresse']:.2f}}}"]) + "\n", encoding="utf-8")
-keys = ["rmse_x", "rmse_y", "rmse_l", "max_x", "max_y", "max_l", "max_thx", "max_thy",
-        "residual", "fx", "fy", "fl", "sat"]
-write_table("controle_metricas",
-            ["Caso", "RMSE $x$", "RMSE $y$", "RMSE $l$", "máx $e_x$", "máx $e_y$", "máx $e_l$",
-             r"máx $\theta_x$", r"máx $\theta_y$", r"$\theta$ res.", "$f_x$", "$f_y$", "$f_l$",
-             r"sat. (\%)"],
-            [[f"{k.split('_')[1]}, {LABELS[k.split('_')[2]]}"] + [m[x] for x in keys]
-             for k, m in results.items()], tag)
+# metricas separadas por eixo, agrupadas por cenario
+scen_label = {"nominal": "Nominal", "estresse": "Estresse"}
+for axis in "xyl":
+    keys = [f"rmse_{axis}", f"max_{axis}"] + ([f"max_th{axis}", f"res_{axis}"] if axis != "l" else []) \
+        + [f"f{axis}"]
+    header = ["Cenário", "Controlador", "RMSE", r"máx $|e|$"] \
+        + ([r"máx $|\theta|$", r"$\theta$ res."] if axis != "l" else []) + [r"máx $|f|$"]
+    groups = []
+    for scen in ("nominal", "estresse"):
+        groups.append((scen_label[scen], [[LABELS[k.split("_")[2]]] + [fixed(m[x]) for x in keys]
+                                          for k, m in results.items() if k.split("_")[1] == scen]))
+    write_grouped_table(f"controle_metricas_{axis}", header, groups, tag)
 
 # --------------------------------------------------------------- figuras
 for scen in ("nominal", "estresse"):

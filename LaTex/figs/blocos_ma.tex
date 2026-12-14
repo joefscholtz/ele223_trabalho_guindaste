@@ -10,7 +10,7 @@
        {NL: $\mathbf M(\mathbf q)\ddot{\mathbf q}+\mathbf C\dot{\mathbf q}+\mathbf D\dot{\mathbf q}+\mathbf g(\mathbf q)=\mathbf f$};
   \node[blk, minimum width=3.2cm, below=of lpv] (lti)
        {LTI: $\dot{\mathbf x}=\mathbf A(l_0)\mathbf x+\mathbf B(l_0)\delta\mathbf f$};
-  \node[right=0.6cm of lpv, align=center] (out) {$\mathbf q_{NL}(t)$\\$\mathbf q_{qLPV}(t)$\\$\mathbf q_{LTI}(t)$};
+  \node[right=0.8cm of lpv, align=center] (out) {$\mathbf q_{NL}(t)$\\$\mathbf q_{qLPV}(t)$\\$\mathbf q_{LTI}(t)$};
   \coordinate (b) at ($(in.east)+(0.45,0)$);
   \draw[thick] (in.east) -- (b);
   \foreach \m in {nl, lpv, lti} {

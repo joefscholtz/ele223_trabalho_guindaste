@@ -1,72 +1,62 @@
-% Trajetoria estresse: posicao da carga e referencia, erro (legenda: RMSE / max, mm),
-% balanco (legenda: max, graus) e esforco aplicado com os limites dos atuadores.
-% Dados: 05_controle.py.
+% Trajetoria estresse: posicao da carga e referencia, erro, angulo e esforco aplicado
+% (limites dos atuadores tracejados). Gerado por gerar_figuras.py; dados: 05_controle.py.
 \begin{tikzpicture}
 \begin{groupplot}[res,
-    group style={group size=3 by 4, horizontal sep=1.25cm, vertical sep=0.3cm,
-                 xticklabels at=edge bottom, xlabels at=edge bottom},
-    width=0.37\textwidth, height=3.3cm, xmin=0, xmax=\testresse, xlabel={$t$ (s)}]
-  \nextgroupplot[ylabel={$x$ da carga (m)}, legend pos=south east]
+    group style={group size=2 by 6, horizontal sep=1.45cm, vertical sep=0.22cm},
+    width=0.555\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax=\testresse,
+    ylabel style={font=\scriptsize, yshift=-2pt}]
+  \nextgroupplot[ylabel={$x$ da carga (m)}, xticklabels={}]
   \addplot[int] table[x=t, y=xm] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=xm] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=xm] {\csvd{ctrl_estresse_ffint}};
   \addplot[ref] table[x=t, y=xd] {\csvd{ctrl_estresse_int}};
-  \legend{Integral, Integral dupla, FF + integral, referência}
-  \nextgroupplot[ylabel={$y$ da carga (m)}]
+  \nextgroupplot[ylabel={$y$ da carga (m)}, xticklabels={}]
   \addplot[int] table[x=t, y=ym] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=ym] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=ym] {\csvd{ctrl_estresse_ffint}};
   \addplot[ref] table[x=t, y=yd] {\csvd{ctrl_estresse_int}};
-  \nextgroupplot[ylabel={$l$ (m)}]
-  \addplot[int] table[x=t, y=l] {\csvd{ctrl_estresse_int}};
-  \addplot[int2] table[x=t, y=l] {\csvd{ctrl_estresse_int2}};
-  \addplot[ffint] table[x=t, y=l] {\csvd{ctrl_estresse_ffint}};
-  \addplot[ref] table[x=t, y=ld] {\csvd{ctrl_estresse_int}};
-  \nextgroupplot[ylabel={$e_x$ (mm)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$e_x$ (mm)}, xticklabels={}]
   \addplot[int] table[x=t, y=ex] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=ex] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=ex] {\csvd{ctrl_estresse_ffint}};
-  \legend{\textbf{RMSE / máx (mm)}, \metrica{ctrl_estresse_int-rmse_x} / \metrica{ctrl_estresse_int-max_x}, \metrica{ctrl_estresse_int2-rmse_x} / \metrica{ctrl_estresse_int2-max_x}, \metrica{ctrl_estresse_ffint-rmse_x} / \metrica{ctrl_estresse_ffint-max_x}}
-  \nextgroupplot[ylabel={$e_y$ (mm)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$e_y$ (mm)}, xticklabels={}]
   \addplot[int] table[x=t, y=ey] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=ey] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=ey] {\csvd{ctrl_estresse_ffint}};
-  \legend{\textbf{RMSE / máx (mm)}, \metrica{ctrl_estresse_int-rmse_y} / \metrica{ctrl_estresse_int-max_y}, \metrica{ctrl_estresse_int2-rmse_y} / \metrica{ctrl_estresse_int2-max_y}, \metrica{ctrl_estresse_ffint-rmse_y} / \metrica{ctrl_estresse_ffint-max_y}}
-  \nextgroupplot[ylabel={$e_l$ (mm)}, legend pos=north east]
-  \addlegendimage{empty legend}
-  \addplot[int] table[x=t, y=el] {\csvd{ctrl_estresse_int}};
-  \addplot[int2] table[x=t, y=el] {\csvd{ctrl_estresse_int2}};
-  \addplot[ffint] table[x=t, y=el] {\csvd{ctrl_estresse_ffint}};
-  \legend{\textbf{RMSE / máx (mm)}, \metrica{ctrl_estresse_int-rmse_l} / \metrica{ctrl_estresse_int-max_l}, \metrica{ctrl_estresse_int2-rmse_l} / \metrica{ctrl_estresse_int2-max_l}, \metrica{ctrl_estresse_ffint-rmse_l} / \metrica{ctrl_estresse_ffint-max_l}}
-  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}, xticklabels={}]
   \addplot[int] table[x=t, y=thx] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=thx] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=thx] {\csvd{ctrl_estresse_ffint}};
-  \legend{\textbf{máx ($^\circ$)}, \metrica{ctrl_estresse_int-max_thx}, \metrica{ctrl_estresse_int2-max_thx}, \metrica{ctrl_estresse_ffint-max_thx}}
-  \nextgroupplot[ylabel={$\theta_y$ ($^\circ$)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$\theta_y$ ($^\circ$)}, xticklabels={}]
   \addplot[int] table[x=t, y=thy] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=thy] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=thy] {\csvd{ctrl_estresse_ffint}};
-  \legend{\textbf{máx ($^\circ$)}, \metrica{ctrl_estresse_int-max_thy}, \metrica{ctrl_estresse_int2-max_thy}, \metrica{ctrl_estresse_ffint-max_thy}}
-  \nextgroupplot[group/empty plot]
-  \nextgroupplot[ylabel={$f_x$ (N)}]
+  \nextgroupplot[ylabel={$f_x$ (N)}, xticklabels={}]
   \addplot[int] table[x=t, y=fx] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=fx] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=fx] {\csvd{ctrl_estresse_ffint}};
   \satline{\fmaxx}{\testresse}{red!70!black}
-  \nextgroupplot[ylabel={$f_y$ (N)}]
+  \nextgroupplot[ylabel={$f_y$ (N)}, xticklabels={}]
   \addplot[int] table[x=t, y=fy] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=fy] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=fy] {\csvd{ctrl_estresse_ffint}};
   \satline{\fmaxy}{\testresse}{red!70!black}
-  \nextgroupplot[ylabel={$f_l$ (N)}]
+  \nextgroupplot[ylabel={$l$ (m)}, xticklabels={}]
+  \addplot[int] table[x=t, y=l] {\csvd{ctrl_estresse_int}};
+  \addplot[int2] table[x=t, y=l] {\csvd{ctrl_estresse_int2}};
+  \addplot[ffint] table[x=t, y=l] {\csvd{ctrl_estresse_ffint}};
+  \addplot[ref] table[x=t, y=ld] {\csvd{ctrl_estresse_int}};
+  \nextgroupplot[ylabel={$e_l$ (mm)}, xlabel={$t$ (s)}]
+  \addplot[int] table[x=t, y=el] {\csvd{ctrl_estresse_int}};
+  \addplot[int2] table[x=t, y=el] {\csvd{ctrl_estresse_int2}};
+  \addplot[ffint] table[x=t, y=el] {\csvd{ctrl_estresse_ffint}};
+  \nextgroupplot[ylabel={$f_l$ (N)}, xlabel={$t$ (s)}, legend columns=3, legend style={at={(1.2,0)}, anchor=north, yshift=-0.85cm, font=\scriptsize}]
   \addplot[int] table[x=t, y=fl] {\csvd{ctrl_estresse_int}};
   \addplot[int2] table[x=t, y=fl] {\csvd{ctrl_estresse_int2}};
   \addplot[ffint] table[x=t, y=fl] {\csvd{ctrl_estresse_ffint}};
   \satline{\fmaxl}{\testresse}{red!70!black}
+  \addlegendimage{ref}
+  \legend{Integral, Integral dupla, FF + integral, referência}
+  \nextgroupplot[group/empty plot]
 \end{groupplot}
 \end{tikzpicture}

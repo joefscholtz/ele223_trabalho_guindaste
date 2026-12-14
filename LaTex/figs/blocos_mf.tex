@@ -1,62 +1,61 @@
 % Diagrama de simulacao em malha fechada, para cada eixo i in {x, y, l}: gerador de trajetoria,
-% feedforward por planicidade, realimentacao de estados com integrador e anti-windup,
-% saturacao, planta nao linear e observador. Blocos com seta diagonal: agendados no l medido.
-\begin{tikzpicture}[>=Stealth, font=\scriptsize, thick,
+% calculo da referencia (x_ref e u_ff), realimentacao de estados com integrador e anti-windup,
+% saturacao, planta nao linear e observador. K_i, k_i e L_i sao agendados no l medido.
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, thick,
     blk/.style={draw, rounded corners=1pt, minimum height=0.7cm, minimum width=0.8cm,
                 align=center, fill=white},
     sum/.style={draw, circle, inner sep=0pt, minimum size=0.32cm, fill=white},
-    sch/.style={blk, path picture={\draw[->, thin, gray]
-                ([shift={(2pt,2pt)}]path picture bounding box.south west) --
-                ([shift={(-2pt,-2pt)}]path picture bounding box.north east);}},
-    lbl/.style={font=\tiny, inner sep=1pt}]
+    lbl/.style={font=\scriptsize, inner sep=1pt}]
+  % ---- referencia
+  \node[blk, minimum width=1.6cm] (gen) at (2.2,2.7) {Gerador de\\trajetória};
+  \node[blk, minimum width=1.8cm] (calc) at (2.2,1.4) {Cálculo da\\referência};
+  \draw[->] (gen) -- node[right, lbl] {$p,\dots,p^{(4)}$} (calc);
   % ---- linha principal
-  \node[blk, minimum width=1.4cm] (gen) at (0,0) {Gerador de\\trajetória};
-  \node[blk, minimum width=1.5cm] (inv) at (2.85,0) {Inversão por\\planicidade};
-  \node[sum] (s1) at (4.4,0) {};
-  \node[blk, sch] (K) at (6.2,0) {$\mathbf K_i(l)$};
-  \node[sum] (s2) at (8.6,0) {};
-  \node[blk] (sat) at (9.85,0) {\tikz{\draw[thin] (-0.25,-0.18) -- (-0.1,-0.18) -- (0.1,0.18) -- (0.25,0.18);}};
-  \node[blk, minimum width=1.6cm] (pl) at (12.0,0) {Planta\\não linear};
-  \draw[->] (gen) -- node[below, lbl] {$p,\dots,p^{(4)}$} (inv);
-  \draw[->] (inv) -- node[below, lbl, pos=0.45] {$\mathbf x_{ref,i}$} (s1);
-  \node[lbl, above left] at (s1.west) {$+$};
-  \draw[->] (s1) -- coordinate (b) (K);
+  \node[sum] (s1) at (2.2,0) {};
+  \node[blk] (K) at (3.8,0) {$\mathbf K_i(l)$};
+  \node[sum] (s2) at (5.6,0) {};
+  \node[blk] (sat) at (6.7,0) {\tikz{\draw[thin] (-0.25,-0.18) -- (-0.1,-0.18) -- (0.1,0.18) -- (0.25,0.18);}};
+  \node[blk, minimum width=1.4cm] (pl) at (8.55,0) {Planta\\não linear};
+  \draw[->] (calc) -- node[right, lbl] {$\mathbf x_{ref,i}$} (s1);
+  \node[lbl, above left] at (s1.north) {$+$};
+  \draw[->] (s1) -- coordinate[pos=0.4] (b) (K);
   \draw[->] (K) -- (s2);
   \node[lbl, above left] at (s2.west) {$+$};
-  \draw[->] (s2) -- coordinate[pos=0.4] (bu) node[above, lbl, pos=0.55] {$u_i$} (sat);
-  \draw[->] (sat) -- coordinate[pos=0.4] (bf) node[above, lbl, pos=0.6] {$f_i$} (pl);
-  \draw[->] (pl.east) -- coordinate[pos=0.5] (by) ++(1.0,0) node[right, lbl] {$y_i$};
+  \draw[->] (s2) -- coordinate[pos=0.45] (bu) node[above, lbl, pos=0.7] {$u_i$} (sat);
+  \draw[->] (sat) -- coordinate[pos=0.35] (bf) coordinate[pos=0.75] (bf2)
+        node[above, lbl, pos=0.55] {$f_i$} (pl);
+  \draw[->] (pl.east) -- coordinate[pos=0.5] (by) ++(0.9,0) node[right, lbl] {$y_i$};
   % ---- feedforward
-  \draw[->] (inv.north) |- ++(0,0.75) -| node[lbl, pos=0.25, above] {$u_{ff,i}$} (s2.north);
-  \node[lbl, above right] at (s2.north) {$+$};
-  % ---- integrador com anti-windup
-  \node[blk, minimum width=0.5cm] (C) at (5.6,-1.4) {$\mathbf C_i$};
-  \node[sum] (s3) at (6.6,-1.4) {};
-  \node[blk, minimum width=0.5cm] (I) at (7.5,-1.4) {$\dfrac{1}{s}$};
-  \node[blk, sch] (ki) at (8.6,-1.4) {$k_{i}(l)$};
-  \draw[->] (b) ++(-0.35,0) coordinate (b2) |- (C);
-  \fill (b2) circle (1.2pt);
+  \draw[->] (calc.east) -| node[lbl, pos=0.25, above] {$u_{ff,i}$} (s2.north);
+  \node[lbl, above left] at (s2.north) {$+$};
+  % ---- integrador com anti-windup (back-calculation)
+  \node[blk, minimum width=0.55cm] (C) at (b |- 0,-1.2) {$\mathbf C_i$};
+  \node[sum] (s3) at (3.45,-1.2) {};
+  \node[blk, minimum width=0.55cm] (I) at (4.05,-1.2) {$\dfrac{1}{s}$};
+  \node[blk] (ki) at (5.6,-1.2) {$k_{i}(l)$};
+  \fill (b) circle (1.2pt);
+  \draw[->] (b) -- (C);
   \draw[->] (C) -- (s3);
   \draw[->] (s3) -- (I);
   \draw[->] (I) -- node[above, lbl] {$x_{a,i}$} (ki);
   \draw[->] (ki) -- (s2.south);
   \node[lbl, below right] at (s2.south) {$+$};
-  \node[sum] (s4) at (9.85,-1.1) {};
+  \node[sum] (s4) at (6.7,-0.8) {};
   \draw[->] (bu) |- (s4.west);  \node[lbl, below left] at (s4.west) {$-$};
   \draw[->] (bf) |- (s4.east);  \node[lbl, below right] at (s4.east) {$+$};
   \fill (bu) circle (1.2pt);  \fill (bf) circle (1.2pt);
-  \node[blk] (aw) at (9.85,-2.3) {$\dfrac{1}{k_{i}T_t}$};
+  \node[blk] (aw) at (6.7,-1.85) {$\dfrac{1}{k_{i}T_t}$};
   \draw[->] (s4) -- (aw);
   \draw[->] (aw.west) -| (s3.south);
   \node[lbl, below right] at (s3.south) {$+$};
   \node[lbl, above left] at (s3.west) {$+$};
   % ---- observador (recebe o esforco aplicado f_i e a medida y_i)
-  \node[blk, sch, minimum width=3.0cm, minimum height=0.9cm] (obs) at (9.6,-3.6) {Observador de Luenberger\\$\mathbf L_i(l)$};
-  \coordinate (bf2) at ($(bf)+(0.27,0)$);
+  \node[blk, minimum width=3.0cm, minimum height=0.8cm] (obs) at (7.2,-3.0)
+       {Observador de Luenberger $\mathbf L_i(l)$};
   \draw[->] (bf2) -- (bf2 |- obs.north);
   \fill (bf2) circle (1.2pt);
   \draw[->] (by) |- (obs.east);
   \fill (by) circle (1.2pt);
-  \draw[->] (obs.west) -| node[lbl, pos=0.25, above] {$\hat{\mathbf x}_i$} (s1.south);
+  \draw[->] (obs.west) -| node[lbl, pos=0.3, above] {$\hat{\mathbf x}_i$} (s1.south);
   \node[lbl, below left] at (s1.south) {$-$};
 \end{tikzpicture}

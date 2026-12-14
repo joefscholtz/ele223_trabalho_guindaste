@@ -40,10 +40,30 @@ def fixed(value: float) -> str:
 
 
 def write_table(name: str, header: list[str], rows: list[list], tag: str) -> Path:
-    lines = [f"% config: {tag}", r"\begin{tabular}{l" + "r" * (len(header) - 1) + "}",
+    lines = [f"% config: {tag}", r"\renewcommand{\arraystretch}{1.2}",
+             r"\begin{tabular}{l" + "r" * (len(header) - 1) + "}",
              r"\hline", " & ".join(header) + r" \\", r"\hline"]
     for row in rows:
         lines.append(" & ".join(c if isinstance(c, str) else num(c) for c in row) + r" \\")
+    lines += [r"\hline", r"\end{tabular}", ""]
+    path = out_path("tex", f"{name}.tex")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def write_grouped_table(name: str, header: list[str], groups: list[tuple[str, list[list]]],
+                        tag: str) -> Path:
+    """Tabela com a primeira coluna agrupada: rotulo uma vez (\\multirow) e \\hline entre grupos."""
+    lines = [f"% config: {tag}", r"\renewcommand{\arraystretch}{1.2}",
+             r"\begin{tabular}{l" + "r" * (len(header) - 1) + "}",
+             r"\hline", " & ".join(header) + r" \\", r"\hline"]
+    for k, (label, rows) in enumerate(groups):
+        if k:
+            lines.append(r"\hline")
+        for i, row in enumerate(rows):
+            first = rf"\multirow{{{len(rows)}}}{{*}}{{{label}}}" if i == 0 else ""
+            cells = [c if isinstance(c, str) else num(c) for c in row]
+            lines.append(" & ".join([first] + cells) + r" \\")
     lines += [r"\hline", r"\end{tabular}", ""]
     path = out_path("tex", f"{name}.tex")
     path.write_text("\n".join(lines), encoding="utf-8")

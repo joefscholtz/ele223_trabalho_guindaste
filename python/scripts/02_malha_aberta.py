@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from crane.config import config_hash, load, load_plant
-from crane.export import out_path, write_csv, write_table
+from crane.export import out_path, write_csv, write_grouped_table
 from crane.lti_models import analytic_response, axis_matrices, qlpv_dynamics
 from crane.nl_model import dynamics
 from crane.simulate import rk4, time_grid
@@ -53,30 +53,39 @@ def run(name, l, theta0_deg=0.0, fx=0.0, fy=0.0, dfl=0.0):
 
     err = lambda a, b, i: float(np.sqrt(np.mean((a[:, i] - b[:, i]) ** 2)))
     deg = 180 / np.pi
-    row = [name.replace("_", r"\_"),
-           err(nl, lti, 5), err(nl, qlpv, 5),
-           deg * err(nl, lti, 8), deg * err(nl, qlpv, 8),
-           err(nl, lti, 7), err(nl, qlpv, 7)]
-    print(f"{name:28s} x: {row[1]:.2e}/{row[2]:.2e} m   thx: {row[3]:.3f}/{row[4]:.3f} deg"
-          f"   l: {row[5]:.3f}/{row[6]:.3f} m   l final NL={nl[-1, 7]:.3f}")
+    # RMSE contra o NL: posicoes em mm, angulos em graus, (LTI, qLPV)
+    row = {"x": [1000 * err(nl, lti, 5), 1000 * err(nl, qlpv, 5),
+                 deg * err(nl, lti, 8), deg * err(nl, qlpv, 8)],
+           "y": [1000 * err(nl, lti, 6), 1000 * err(nl, qlpv, 6),
+                 deg * err(nl, lti, 9), deg * err(nl, qlpv, 9)],
+           "l": [1000 * err(nl, lti, 7), 1000 * err(nl, qlpv, 7)]}
+    print(f"{name:28s} x: {row['x'][0]:.2e}/{row['x'][1]:.2e} mm   thx: {row['x'][2]:.3f}/"
+          f"{row['x'][3]:.3f} deg   y: {row['y'][0]:.2e}/{row['y'][1]:.2e} mm   "
+          f"l: {row['l'][0]:.3f}/{row['l'][1]:.3f} mm   l final NL={nl[-1, 7]:.3f}")
     return row
 
 
 print("caso: RMSE contra o NL (LTI / qLPV)")
-rows = []
+# grupos de ensaios; os codigos (L1, D1, I1, ...) sao explicados no texto
+groups = {"Entrada zero": [], "Degrau": [], "Içamento": []}
 for th in ol["free_response"]["theta0_deg"]:
     for l in ol["free_response"]["l"]:
-        rows.append(run(f"livre_th{th}_l{int(round(l * 100)):03d}", l, th))
+        groups["Entrada zero"].append(run(f"livre_th{th}_l{int(round(l * 100)):03d}", l, th))
 st = ol["step_response"]
-rows.append(run("degrau_fx", st["l"], fx=st["fx"]))
-rows.append(run("degrau_fy", st["l"], fy=st["fy"]))
+groups["Degrau"].append(run("degrau_fx", st["l"], fx=st["fx"]))
+groups["Degrau"].append(run("degrau_fy", st["l"], fy=st["fy"]))
 for d in st["dfl"]:
-    rows.append(run(f"degrau_fl_{'mais' if d > 0 else 'menos'}", st["l"], dfl=d))
+    groups["Degrau"].append(run(f"degrau_fl_{'mais' if d > 0 else 'menos'}", st["l"], dfl=d))
 hs = ol["hoist_during_swing"]
 for d in hs["dfl"]:
-    rows.append(run(f"icando_{'desce' if d > 0 else 'sobe'}", hs["l"],
-                    hs["theta0_deg"], dfl=d))
+    groups["Içamento"].append(run(f"icando_{'desce' if d > 0 else 'sobe'}", hs["l"],
+                                  hs["theta0_deg"], dfl=d))
 
-header = ["Caso", r"$x$ LTI (m)", r"$x$ qLPV", r"$\theta_x$ LTI ($^\circ$)",
-          r"$\theta_x$ qLPV", r"$l$ LTI (m)", r"$l$ qLPV"]
-write_table("malha_aberta_rmse", header, rows, tag)
+codes = {"Entrada zero": "L", "Degrau": "D", "Içamento": "I"}
+for axis in "xyl":
+    header = ["Ensaio", "Caso", f"${axis}$ LTI", f"${axis}$ qLPV"]
+    if axis != "l":
+        header += [rf"$\theta_{axis}$ LTI", rf"$\theta_{axis}$ qLPV"]
+    write_grouped_table(f"malha_aberta_rmse_{axis}", header,
+                        [(g, [[f"{codes[g]}{k + 1}"] + r[axis] for k, r in enumerate(rows)])
+                         for g, rows in groups.items()], tag)

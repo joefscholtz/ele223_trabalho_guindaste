@@ -1,52 +1,45 @@
-% Trajetoria nominal partindo com balanco theta0 = 3 graus desconhecido pelo observador:
-% malha aberta (FF puro) x MF com estados medidos x MF com observador (alpha = 3).
-% Dados: 06_observador.py (arquivos obs_nominaltheta0_*; 'a3' = alpha escolhido).
+% Trajetoria nominal com angulo inicial theta0 = 3 graus desconhecido pelo observador:
+% FF puro x MF com estados medidos x MF com observador (alpha = 3).
+% Gerado por gerar_figuras.py; dados: 06_observador.py (obs_nominaltheta0_*).
 \begin{tikzpicture}
 \begin{groupplot}[res,
-    group style={group size=2 by 4, horizontal sep=1.3cm, vertical sep=0.3cm,
-                 xticklabels at=edge bottom, xlabels at=edge bottom},
-    width=0.52\textwidth, height=3.3cm, xmin=0, xmax=\tnominal, xlabel={$t$ (s)}]
-  \nextgroupplot[ylabel={$x$ da carga (m)}, legend pos=south east]
+    group style={group size=2 by 4, horizontal sep=1.45cm, vertical sep=0.22cm},
+    width=0.555\linewidth, height=2.75cm, max space between ticks=14, xmin=0, xmax=\tnominal,
+    ylabel style={font=\scriptsize, yshift=-2pt}]
+  \nextgroupplot[ylabel={$x$ da carga (m)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=xm] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=xm] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=xm] {\csvd{obs_nominaltheta0_a3}};
-  \addplot[ref] table[x=t, y=xd] {\csvd{obs_nominaltheta0_estados}};
-  \legend{MA (FF puro), {MF, estados medidos}, {MF, observador ($\alpha=3$)}, referência}
-  \nextgroupplot[ylabel={$y$ da carga (m)}]
+  \addplot[ref] table[x=t, y=xd] {\csvd{obs_nominaltheta0_ffpuro}};
+  \nextgroupplot[ylabel={$y$ da carga (m)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=ym] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=ym] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=ym] {\csvd{obs_nominaltheta0_a3}};
-  \addplot[ref] table[x=t, y=yd] {\csvd{obs_nominaltheta0_estados}};
-  \nextgroupplot[ylabel={$e_x$ (mm)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \addplot[ref] table[x=t, y=yd] {\csvd{obs_nominaltheta0_ffpuro}};
+  \nextgroupplot[ylabel={$e_x$ (mm)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=ex] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=ex] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=ex] {\csvd{obs_nominaltheta0_a3}};
-  \legend{\textbf{RMSE / máx (mm)}, \metrica{obs_nominaltheta0_ffpuro-rmse_x} / \metrica{obs_nominaltheta0_ffpuro-max_x}, \metrica{obs_nominaltheta0_estados-rmse_x} / \metrica{obs_nominaltheta0_estados-max_x}, \metrica{obs_nominaltheta0_a3-rmse_x} / \metrica{obs_nominaltheta0_a3-max_x}}
-  \nextgroupplot[ylabel={$e_y$ (mm)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$e_y$ (mm)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=ey] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=ey] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=ey] {\csvd{obs_nominaltheta0_a3}};
-  \legend{\textbf{RMSE / máx (mm)}, \metrica{obs_nominaltheta0_ffpuro-rmse_y} / \metrica{obs_nominaltheta0_ffpuro-max_y}, \metrica{obs_nominaltheta0_estados-rmse_y} / \metrica{obs_nominaltheta0_estados-max_y}, \metrica{obs_nominaltheta0_a3-rmse_y} / \metrica{obs_nominaltheta0_a3-max_y}}
-  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$\theta_x$ ($^\circ$)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=thx] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=thx] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=thx] {\csvd{obs_nominaltheta0_a3}};
-  \legend{\textbf{máx / residual ($^\circ$)}, \metrica{obs_nominaltheta0_ffpuro-max_thx} / \metrica{obs_nominaltheta0_ffpuro-residual}, \metrica{obs_nominaltheta0_estados-max_thx} / \metrica{obs_nominaltheta0_estados-residual}, \metrica{obs_nominaltheta0_a3-max_thx} / \metrica{obs_nominaltheta0_a3-residual}}
-  \nextgroupplot[ylabel={$\theta_y$ ($^\circ$)}, legend pos=north east]
-  \addlegendimage{empty legend}
+  \nextgroupplot[ylabel={$\theta_y$ ($^\circ$)}, xticklabels={}]
   \addplot[ffpuro] table[x=t, y=thy] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=thy] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=thy] {\csvd{obs_nominaltheta0_a3}};
-  \legend{\textbf{máx / residual ($^\circ$)}, \metrica{obs_nominaltheta0_ffpuro-max_thy} / \metrica{obs_nominaltheta0_ffpuro-residual}, \metrica{obs_nominaltheta0_estados-max_thy} / \metrica{obs_nominaltheta0_estados-residual}, \metrica{obs_nominaltheta0_a3-max_thy} / \metrica{obs_nominaltheta0_a3-residual}}
-  \nextgroupplot[ylabel={$f_x$ (N)}]
+  \nextgroupplot[ylabel={$f_x$ (N)}, xlabel={$t$ (s)}, legend columns=2, legend style={at={(1.2,0)}, anchor=north, yshift=-0.85cm, font=\scriptsize}]
   \addplot[ffpuro] table[x=t, y=fx] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=fx] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=fx] {\csvd{obs_nominaltheta0_a3}};
   \satline{\fmaxx}{\tnominal}{red!70!black}
-  \nextgroupplot[ylabel={$f_y$ (N)}]
+  \addlegendimage{ref}
+  \legend{FF puro, {MF, estados medidos}, {MF, observador ($\alpha=3$)}, referência}
+  \nextgroupplot[ylabel={$f_y$ (N)}, xlabel={$t$ (s)}]
   \addplot[ffpuro] table[x=t, y=fy] {\csvd{obs_nominaltheta0_ffpuro}};
   \addplot[mfest] table[x=t, y=fy] {\csvd{obs_nominaltheta0_estados}};
   \addplot[mfobs] table[x=t, y=fy] {\csvd{obs_nominaltheta0_a3}};
