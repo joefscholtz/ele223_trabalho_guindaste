@@ -20,5 +20,5 @@ antiwindup:
 stress:
   ff_fraction: 0.95       # estresse: T -> lambda T ate max|u_ff| = 0.95 sat, por eixo
 observer:
-  alpha: 3.5               # escolhido: compromisso acomodacao x esforco maximo
+  alpha: 3.0               # escolhido: compromisso acomodacao x esforco maximo (fy 60% do limite)
   alphas: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]  # varredura: polos do observador = alpha * polos de MF da planta

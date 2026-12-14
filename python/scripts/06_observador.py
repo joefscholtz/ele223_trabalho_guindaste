@@ -86,6 +86,9 @@ for scen, (refs, x0) in cases.items():
         m["t_est"] = float(res["t"][above[-1]]) if len(above) else 0.0
         m["t_acom"] = settling_time(res["t"], S[:, 5:], rg["settle_deg"])
         m["sat"] = 100 * float(np.mean(np.any(np.abs(res["U"] - res["F"]) > 1e-9, axis=1)))
+        # theta0 maximo sem saturar x/y (pico da realimentacao escala com theta0; so regulacao)
+        um = np.abs(res["U"][:, :2]).max(axis=0)
+        m["th0_lim"] = rg["theta0_deg"] * float(np.min(f_max[:2] / um)) if scen == "regulacao" else 0.0
         key = f"obs_{scen}_{v}"
         results[key] = m
         curves[key] = (res, e, est)
@@ -108,12 +111,12 @@ for scen, (refs, x0) in cases.items():
               f"  F = ({m['fx']:4.0f},{m['fy']:4.0f},{m['fl']:4.0f}) N  sat {m['sat']:4.1f}%")
         table.append([scen, label(v)] + [m[k] for k in (
             "max_x", "max_y", "max_l", "max_thx", "max_thy", "t_acom", "est_th", "t_est",
-            "fx", "fy", "fl", "sat")])
+            "fx", "fy", "fl", "sat", "th0_lim")])
 
 write_table("observador_varredura",
             ["Caso", "Realim.", "máx $e_x$", "máx $e_y$", "máx $e_l$", r"máx $\theta_x$",
              r"máx $\theta_y$", r"$t_{acom}$", r"máx $|\tilde\theta|$", r"$t_{est}$",
-             "$f_x$", "$f_y$", "$f_l$", r"sat. (\%)"], table, tag)
+             "$f_x$", "$f_y$", "$f_l$", r"sat. (\%)", r"$\theta_{0,\max}$"], table, tag)
 
 # ------------------------------------------------- comparacao final
 print(f"\n=== comparação final (alpha = {alpha:g}) ===")
