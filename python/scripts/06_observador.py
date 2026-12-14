@@ -1,4 +1,5 @@
-"""Observador de Luenberger L(l) no controlador FF + integral: varredura de alpha.
+"""Observador de Luenberger L(l) no controlador FF + integral: varredura de alpha
+e comparacao final (malha aberta x MF com estados x MF com observador, alpha escolhido).
 
 Polos do observador = alpha * (atrito, par pendular, -omega_p) de malha fechada.
 Casos: regulacao com theta0 desconhecido (xh(0) = repouso), trajetorias nominal e
@@ -28,6 +29,9 @@ dt, settle, pts = sim["dt"], sim["settle_after_stop"], cc["schedule"]["points"]
 f_max = np.array([cc["saturation"][k] for k in ("fx", "fy", "fl")])
 t_track = cc["antiwindup"]["t_track"]
 alphas = cc["observer"]["alphas"]
+alpha = cc["observer"]["alpha"]
+assert alpha in alphas, "o alpha escolhido deve estar na varredura"
+chosen = f"a{alpha:g}"
 rg = cc["regulation"]
 
 way = plan(sc, p.l_min, p.l_max)
@@ -106,11 +110,62 @@ for scen, (refs, x0) in cases.items():
             "max_x", "max_y", "max_l", "max_thx", "max_thy", "t_acom", "est_th", "t_est",
             "fx", "fy", "fl", "sat")])
 
-write_metric_macros("metricas_observador", macros, tag)
 write_table("observador_varredura",
             ["Caso", "Realim.", "máx $e_x$", "máx $e_y$", "máx $e_l$", r"máx $\theta_x$",
              r"máx $\theta_y$", r"$t_{acom}$", r"máx $|\tilde\theta|$", r"$t_{est}$",
              "$f_x$", "$f_y$", "$f_l$", r"sat. (\%)"], table, tag)
+
+# ------------------------------------------------- comparacao final
+print(f"\n=== comparação final (alpha = {alpha:g}) ===")
+refs, x0 = cases["regulacao"]
+ma = simulate(p, refs, x0, mode="open", f_max=f_max)
+ts_ma = settling_time(ma["t"], ma["S"][:, 5:], rg["settle_deg"])
+write_csv("obs_regulacao_ma", {"t": ma["t"], "x": ma["S"][:, 5], "y": ma["S"][:, 6],
+                               "thx": DEG * ma["S"][:, 8], "thy": DEG * ma["S"][:, 9]},
+          tag, sim["csv_points"])
+final = {"ma": {"t_acom": ts_ma, "max_thx": DEG * np.abs(ma["S"][:, 8]).max(),
+                "max_thy": DEG * np.abs(ma["S"][:, 9]).max(), "fx": 0.0, "fy": 0.0}}
+macros["obs-alpha"] = alpha
+macros["obs_regulacao_ma-t_acom"] = ts_ma
+rows = [["regulação", "malha aberta", ts_ma, final["ma"]["max_thx"], final["ma"]["max_thy"],
+         "--", "--", 0.0, 0.0, 0.0]]
+names = {"estados": "MF, estados medidos", chosen: f"MF, observador ($\\alpha={alpha:g}$)"}
+for scen in ("regulacao", "nominaltheta0", "nominal", "estresse"):
+    for v, lab in names.items():
+        m = results[f"obs_{scen}_{v}"]
+        rows.append([scen.replace("nominaltheta0", r"nominal, $\theta_0\neq0$"), lab,
+                     m["t_acom"] if scen == "regulacao" else m["rmse_x"],
+                     m["max_thx"], m["max_thy"], m["est_th"] if v != "estados" else "--",
+                     m["t_est"] if v != "estados" else "--", m["fx"], m["fy"], m["fl"]])
+        print(f"  {scen:14s} {lab:28s} t_acom/RMSE x = {rows[-1][2]:6.2f}  th = ({m['max_thx']:.1f},"
+              f"{m['max_thy']:.1f})°  F = ({m['fx']:.0f},{m['fy']:.0f},{m['fl']:.0f}) N")
+write_table("observador_final",
+            ["Caso", "Realimentação", r"$t_{acom}$ (s) / RMSE $x$ (mm)", r"máx $\theta_x$",
+             r"máx $\theta_y$", r"máx $|\tilde\theta|$", r"$t_{est}$", "$f_x$", "$f_y$",
+             "$f_l$"], rows, tag)
+write_metric_macros("metricas_observador", macros, tag)
+
+fig, ax = plt.subplots(3, 1, figsize=(8, 8), sharex=True)
+ax[0].plot(ma["t"], DEG * ma["S"][:, 8], "C0", lw=1, label="malha aberta")
+for v, lab, c in (("estados", "MF, estados", "C1"),
+                  (chosen, f"MF, observador (alpha = {alpha:g})", "C2")):
+    res, e, est = curves[f"obs_regulacao_{v}"]
+    ax[0].plot(res["t"], DEG * res["S"][:, 8], c, lw=1, label=lab)
+    ax[1].plot(res["t"], DEG * est[:, 8], c, lw=1, label=lab)
+    ax[2].plot(res["t"], res["F"][:, 0], c, lw=1, label=lab)
+for a in ax[:2]:
+    a.axhline(0, color="k", ls=":", lw=1)
+for sgn in (-1, 1):
+    ax[2].axhline(sgn * f_max[0], color="r", ls="--", lw=0.8)
+ax[0].set_ylabel("th_x [deg]")
+ax[1].set_ylabel("th_x est. - real [deg]")
+ax[2].set_ylabel("fx [N]")
+ax[0].legend(fontsize=8)
+ax[2].set_xlabel("t [s]")
+ax[0].set_xlim(0, 6)
+fig.tight_layout()
+fig.savefig(out_path("figs", "observador_final_regulacao.png"), dpi=110)
+plt.close(fig)
 
 # --------------------------------------------------------------- figuras
 for scen in cases:

@@ -11,11 +11,11 @@
 | 03_cenario | A*, waypoints, obstáculos para o LaTeX |
 | 04_trajetorias | trapézio, quíntico, grau 7; feedforward puro |
 | 05_controle | integral, FF + integral, integral dupla com K(l) agendado e saturação, no NL: rampa, nominal, estresse, regulação |
-| 06_observador | Luenberger L(l) no FF + integral: varredura de alpha (regulação, nominal, estresse) |
+| 06_observador | Luenberger L(l) no FF + integral: varredura de alpha e comparação final MA × MF estados × MF observador |
 
 Parâmetros em `config/*.yaml`. Saídas em `out/{csv,tex,figs}`; `figs` é só para
-conferência. Cada CSV/.tex traz o hash dos YAMLs que o geraram. Observador ainda
-em escolha (varredura de alpha).
+conferência. Cada CSV/.tex traz o hash dos YAMLs que o geraram. Observador:
+alpha = 3,5 (`observer.alpha`).
 
 Controladores (chave nos arquivos → nome): `int` → Integral, `ffint` → FF + integral,
 `int2` → Integral dupla, `ffpuro` → FF puro, `ma` → malha aberta.
