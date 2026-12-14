@@ -2,8 +2,12 @@
 
 Subsistemas: x, y -> [xd, thd, x, th];  l -> [ld, l]  (mesma ordem do artigo).
 Estados do integrador: xa1' = e, xa2' = xa1, com e = r - y.
-Lei:  u = -K x + ki . xa           (B, D)
-      u = u_ff - K (x - x_ref) + ki . xa,  xa1' = x_ref - x   (C)
+Lei:  u = -K x + ki . xa                                   (int, int2)
+      u = u_ff - K (x - x_ref) + ki . xa,  xa1' = x_ref - x   (ffint)
+Controladores: int = integral, ffint = feedforward + integral,
+int2 = integral dupla.  A planta recebe sat(u) (limites por eixo).
+Anti-windup por back-calculation, com tempo de rastreio Tt:
+      xa1' = e + (sat(u) - u) / (ki1 Tt);   no int2, xa2' = 0 enquanto satura.
 Poles: polo do atrito mantido, par pendular (zeta, w0(l)), e um polo
 multiplo em -omega_p com n_int + 1 repeticoes (posicao + integradores).
 """
@@ -28,12 +32,17 @@ DEG = 180 / np.pi
 
 @dataclass(frozen=True)
 class Spec:
-    name: str
+    name: str           # chave curta (arquivos, macros)
+    label: str          # nome no texto e nas legendas
     n_int: int          # numero de integradores
     ff: bool            # feedforward + referencia de estados
 
 
-SPECS = {"B": Spec("B", 1, False), "C": Spec("C", 1, True), "D": Spec("D", 2, False)}
+SPECS = {s.name: s for s in (Spec("int", "Integral", 1, False),
+                              Spec("ffint", "FF + integral", 1, True),
+                              Spec("int2", "Integral dupla", 2, False))}
+LABELS = {"ffpuro": "FF puro", "ma": "Malha aberta",
+          **{k: s.label for k, s in SPECS.items()}}
 
 
 # ---------------------------------------------------------------- projeto
@@ -108,6 +117,61 @@ class Gains:
         return row[:4], row[4:]
 
 
+# ------------------------------------------------------------- observador
+def observer_poles(axis: str, p: Plant, l: float, zeta: float, wp: float, alpha: float):
+    """alpha vezes os polos de malha fechada da planta (atrito, par pendular, -wp)."""
+    return alpha * np.asarray(desired_poles(axis, p, l, zeta, wp, 0))
+
+
+def observer_gain(axis: str, p: Plant, l: float, zeta: float, wp: float, alpha: float):
+    """L tal que eig(A - L C) = observer_poles (dual da alocacao de polos)."""
+    A, _, C = axis_matrices(axis, p, l)
+    return ackermann(A.T, C, observer_poles(axis, p, l, zeta, wp, alpha))
+
+
+class Observer:
+    """Luenberger de ordem plena por subsistema, com L(l) agendado no l medido.
+
+    xh' = A(l) xh + B u + L(l) (y - C xh),  y = posicao da junta, u = sat(u) aplicado
+    (no eixo l, u = f_l + m g: o modelo linear do icamento e em torno de -m g).
+    """
+
+    def __init__(self, p: Plant, zeta: float, wp: float, alpha: float, points: int = 37):
+        self.p, self.alpha = p, alpha
+        self.grid = np.linspace(p.l_min, p.l_max, points)
+        self.table = {a: np.array([observer_gain(a, p, l, zeta, wp, alpha) for l in self.grid])
+                      for a in "xy"}
+        self.const_l = observer_gain("l", p, p.l0, zeta, wp, alpha)
+
+    def gain(self, axis: str, l: float) -> np.ndarray:
+        if axis == "l":
+            return self.const_l
+        g = self.grid
+        i = int(np.clip(np.searchsorted(g, l) - 1, 0, len(g) - 2))
+        w = float(np.clip((l - g[i]) / (g[i + 1] - g[i]), 0.0, 1.0))
+        return (1 - w) * self.table[axis][i] + w * self.table[axis][i + 1]
+
+    def derivative(self, sh: np.ndarray, s: np.ndarray, f: np.ndarray) -> np.ndarray:
+        """d(xh)/dt no mesmo arranjo de s; s so fornece as medidas (x, y, l)."""
+        p, l = self.p, s[7]
+        dsh = np.zeros(10)
+        for j, axis in enumerate(AXES):
+            idx = IDS[axis]
+            A, B, C = axis_matrices(axis, p, l)
+            u = f[j] + (p.m * p.g if axis == "l" else 0.0)
+            y = s[idx][POS[axis]]
+            xh = sh[idx]
+            dsh[idx] = A @ xh + B * u + self.gain(axis, l) * (y - C @ xh)
+        return dsh
+
+
+def rest_estimate(s0: np.ndarray) -> np.ndarray:
+    """xh(0): repouso nas posicoes medidas (balanco e velocidades desconhecidos)."""
+    sh = np.zeros(10)
+    sh[5:8] = s0[5:8]
+    return sh
+
+
 # ------------------------------------------------------------ referencias
 @dataclass
 class Refs:
@@ -146,7 +210,7 @@ def hold_refs(point: np.ndarray, p: Plant, dt: float, horizon: float) -> Refs:
 
 # ------------------------------------------------------------- simulacao
 def initial_integrators(spec: Spec, gains: Gains, s0: np.ndarray) -> np.ndarray:
-    """xa(0) que faz u(0) = 0 em equilibrio (so B e D; no C xa(0) = 0)."""
+    """xa(0) que faz u(0) = 0 em equilibrio (int e int2; no ffint xa(0) = 0)."""
     xa = np.zeros((3, spec.n_int))
     if spec.ff:
         return xa
@@ -157,13 +221,21 @@ def initial_integrators(spec: Spec, gains: Gains, s0: np.ndarray) -> np.ndarray:
 
 
 def control_law(spec: Spec, gains: Gains, p: Plant, refs: Refs, k: int,
-                s: np.ndarray, xa: np.ndarray):
-    """(f[3], dxa[3, n_int]) com realimentacao de estados completa."""
+                s: np.ndarray, xa: np.ndarray, lim: np.ndarray | None = None,
+                t_track: float | None = None, l_meas: float | None = None):
+    """(u[3] comandado, dxa[3, n_int]) com realimentacao de estados completa.
+
+    lim: limites |u| por eixo; t_track: Tt do back-calculation (None: sem anti-windup).
+    s pode ser a estimativa; l_meas (l medido) agenda os ganhos (padrao: s[7]).
+    """
+    l_s = s[7] if l_meas is None else l_meas
     f = np.zeros(3)
     dxa = np.zeros_like(xa)
+    ki1 = np.zeros(3)
     for j, axis in enumerate(AXES):
         xt = s[IDS[axis]]
-        K, ki = gains(axis, s[7])
+        K, ki = gains(axis, l_s)
+        ki1[j] = ki[0]
         i = POS[axis]
         if spec.ff:
             xr = refs.REF[k][IDS[axis]]
@@ -176,31 +248,59 @@ def control_law(spec: Spec, gains: Gains, p: Plant, refs: Refs, k: int,
             dxa[j, 1] = xa[j, 0]
     if not spec.ff:
         f[2] += -p.m * p.g            # compensacao da gravidade em l
+    if lim is not None and t_track is not None:
+        d = np.clip(f, -lim, lim) - f
+        dxa[:, 0] += d / (ki1 * t_track)
+        if spec.n_int == 2:
+            dxa[d != 0, 1] = 0.0
     return f, dxa
 
 
 def simulate(p: Plant, refs: Refs, s0: np.ndarray, *, spec: Spec | None = None,
-             gains: Gains | None = None, mode: str = "closed") -> dict:
-    """mode: 'closed' (realimentacao), 'ff' (feedforward puro) ou 'open' (u = 0)."""
+             gains: Gains | None = None, mode: str = "closed",
+             f_max: np.ndarray | None = None, t_track: float | None = None,
+             observer: Observer | None = None) -> dict:
+    """mode: 'closed' (realimentacao), 'ff' (feedforward puro) ou 'open' (u = 0).
+
+    f_max: limites |f| por eixo (x, y, l); a planta recebe sat(u). F guarda o
+    esforco aplicado e U o comandado. t_track: Tt do anti-windup (None: desligado).
+    observer: realimenta a estimativa (xh(0) = repouso) em vez do estado medido;
+    Shat guarda a estimativa.
+    """
     t = refs.t
     dt = t[1] - t[0]
     n_int = spec.n_int if spec else 1
-    xa0 = initial_integrators(spec, gains, s0) if mode == "closed" else np.zeros((3, n_int))
+    sh0 = rest_estimate(s0) if observer else s0
+    xa0 = initial_integrators(spec, gains, sh0) if mode == "closed" else np.zeros((3, n_int))
     hold = np.array([0.0, 0.0, -p.m * p.g])
     F = np.zeros((len(t), 3))
+    U = np.zeros((len(t), 3))
+    lim = np.full(3, np.inf) if f_max is None else np.asarray(f_max, dtype=float)
+    na = 10 + 3 * n_int
 
     def fun(ti, z):
         k = int(round(ti / (dt / 2)))
+        s, xa = z[:10], z[10:na].reshape(3, n_int)
+        sh = z[na:] if observer else s
         if mode == "closed":
-            f, dxa = control_law(spec, gains, p, refs, k, z[:10], z[10:].reshape(3, n_int))
+            f, dxa = control_law(spec, gains, p, refs, k, sh, xa,
+                                 None if f_max is None else lim, t_track, l_meas=s[7])
         else:
             f, dxa = (refs.UFF[k] if mode == "ff" else hold), np.zeros((3, n_int))
+        fs = np.clip(f, -lim, lim)
         if k % 2 == 0:
-            F[k // 2] = f
-        return np.concatenate([dynamics(z[:10], f, p), dxa.ravel()])
+            U[k // 2], F[k // 2] = f, fs
+        out = [dynamics(s, fs, p), dxa.ravel()]
+        if observer:
+            out.append(observer.derivative(sh, s, fs))
+        return np.concatenate(out)
 
-    Z = rk4(fun, np.concatenate([s0, xa0.ravel()]), t)
-    return {"t": t, "S": Z[:, :10], "F": F, "path": refs.path}
+    z0 = [s0, xa0.ravel()] + ([sh0] if observer else [])
+    Z = rk4(fun, np.concatenate(z0), t)
+    res = {"t": t, "S": Z[:, :10], "F": F, "U": U, "path": refs.path}
+    if observer:
+        res["Shat"] = Z[:, na:]
+    return res
 
 
 def metrics(res: dict, sc: dict, settle: float) -> dict:
@@ -236,7 +336,7 @@ def settling_time(t: np.ndarray, q: np.ndarray, limit_deg: float) -> float:
 # ------------------------------------------------------- rampa (linear)
 def ramp_error(spec: Spec, axis: str, p: Plant, l: float, zeta: float, wp: float,
                v: float, horizon: float = 40.0, dt: float = 1e-3) -> float:
-    """Erro r - y apos o transitorio, no LTI fechado, para r = v t (B ou D)."""
+    """Erro r - y apos o transitorio, no LTI fechado, para r = v t (int ou int2)."""
     A, B, C = axis_matrices(axis, p, l)
     K, ki = design(axis, p, l, zeta, wp, spec.n_int)
     n = len(B)
@@ -251,3 +351,21 @@ def ramp_error(spec: Spec, axis: str, p: Plant, l: float, zeta: float, wp: float
     t = np.arange(int(horizon / dt) + 1) * dt
     Z = rk4(lambda ti, z: Acl @ z + bref * v * ti, np.zeros(n + spec.n_int), t)
     return float(v * t[-1] - Z[-1, POS[axis]])
+
+
+# ---------------------------------------------------------------- estresse
+def ff_peak(traj, p: Plant, n: int = 3000) -> np.ndarray:
+    """max |u_ff| por eixo ao longo da trajetoria."""
+    return np.abs([feedforward(traj(ti), p)[0] for ti in np.linspace(0, traj.total, n)]).max(0)
+
+
+def stress_lambda(traj_for, p: Plant, f_max: np.ndarray, fraction: float) -> float:
+    """Menor lambda (T -> lambda T) com max |u_ff| <= fraction * f_max em todos os eixos."""
+    fits = lambda lam: np.all(ff_peak(traj_for(lam), p) <= fraction * f_max)
+    lo, hi = 0.05, 1.0
+    if not fits(hi):
+        return hi
+    for _ in range(30):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if fits(mid) else (mid, hi)
+    return hi

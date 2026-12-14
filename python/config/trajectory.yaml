@@ -8,4 +8,4 @@ timing:
   t_min_l: 1.0             # s
 trapezoid_beta: 0.33333333 # fracao de aceleracao
 stress:
-  target_theta_deg: 12.0   # reduz T (T -> lambda*T) ate atingir este angulo
+  target_theta_deg: 9.0    # reduz T (T -> lambda*T) ate atingir este angulo

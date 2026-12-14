@@ -1,7 +1,10 @@
-"""Realimentacao de estados (B, C, D) com K(l) agendado, aplicada ao modelo NL.
+"""Realimentacao de estados com K(l) agendado, aplicada ao modelo NL.
 
-B: u = -K x + ki xa;  C: B + feedforward e referencia de estados;
-D: integrador duplo (sem feedforward).  Estados medidos (sem observador ainda).
+int:   integral,        u = -K x + ki xa
+ffint: FF + integral,   int + feedforward e referencia de estados
+int2:  integral dupla,  sem feedforward
+Estados medidos (sem observador ainda). A planta recebe sat(u), com anti-windup por
+back-calculation. Estresse: T -> lambda T ate max|u_ff| = ff_fraction * sat.
 """
 import matplotlib
 matplotlib.use("Agg")
@@ -9,8 +12,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from crane.config import config_hash, load, load_plant
-from crane.control import (DEG, SPECS, Gains, desired_poles, hold_refs, lag_time, metrics,
-                           ramp_error, settling_time, simulate, trajectory_refs)
+from crane.control import (DEG, LABELS, SPECS, Gains, desired_poles, ff_peak, hold_refs, lag_time,
+                           metrics, ramp_error, settling_time, simulate, stress_lambda,
+                           trajectory_refs)
 from crane.export import out_path, write_csv, write_metric_macros, write_table
 from crane.planner import plan
 from crane.trajectory import Trajectory, durations
@@ -19,10 +23,13 @@ p = load_plant()
 sc = load("scenario")
 tc = load("trajectory", ("limits", "timing", "trapezoid_beta", "stress"))
 sim = load("sim")
-cc = load("control", ("poles", "schedule", "requirements", "regulation"))
+cc = load("control", ("poles", "schedule", "requirements", "regulation", "saturation",
+                      "antiwindup", "stress"))
 tag = config_hash("plant", "scenario", "trajectory", "sim", "control")
 zeta, wp, req = cc["poles"]["zeta"], cc["poles"]["omega_p"], cc["requirements"]
 dt, settle = sim["dt"], sim["settle_after_stop"]
+f_max = np.array([cc["saturation"][k] for k in ("fx", "fy", "fl")])
+t_track = cc["antiwindup"]["t_track"]
 
 way = plan(sc, p.l_min, p.l_max)
 T = durations(way, p, tc)
@@ -57,24 +64,27 @@ rows = []
 for axis, v in (("x", req["ramp_speed_xy"]), ("y", req["ramp_speed_xy"]),
                 ("l", req["ramp_speed_l"])):
     tau = lag_time(desired_poles(axis, p, p.l0, zeta, wp, 1))
-    eB = 1000 * ramp_error(SPECS["B"], axis, p, p.l0, zeta, wp, v)
-    eD = 1000 * ramp_error(SPECS["D"], axis, p, p.l0, zeta, wp, v)
+    eB = 1000 * ramp_error(SPECS["int"], axis, p, p.l0, zeta, wp, v)
+    eD = 1000 * ramp_error(SPECS["int2"], axis, p, p.l0, zeta, wp, v)
     ok = lambda e: "sim" if abs(e) <= req["ramp_error_mm"] else "não"
-    print(f"  {axis}: v = {v} m/s  tau = {tau:.3f} s  B: {eB:.1f} mm ({ok(eB)})  "
-          f"D: {eD:.3f} mm ({ok(eD)})")
+    print(f"  {axis}: v = {v} m/s  tau = {tau:.3f} s  integral: {eB:.1f} mm ({ok(eB)})  "
+          f"integral dupla: {eD:.3f} mm ({ok(eD)})")
     rows.append([f"${axis}$", f"${v:.2f}$".replace(".", "{,}"), tau, eB, ok(eB), eD, ok(eD)])
-write_table("controle_rampa", ["Eixo", "$v$ (m/s)", r"$\tau$ (s)", "B (mm)", "atende",
-                               "D (mm)", "atende"], rows, tag)
+write_table("controle_rampa", ["Eixo", "$v$ (m/s)", r"$\tau$ (s)", "Integral (mm)", "atende",
+                               "Integral dupla (mm)", "atende"], rows, tag)
 
 # ------------------------------------------------------------ trajetoria
-traj1 = traj_for(1.0)
-acc = traj1.sample(np.linspace(0, traj1.total, 4000))[:, 2, :2]
-lam_stress = float(np.sqrt(DEG * np.abs(acc).max() / p.g / tc["stress"]["target_theta_deg"]))
-print(f"\nlambda de estresse = {lam_stress:.3f}")
+macros = {}
+lam_stress = stress_lambda(traj_for, p, f_max, cc["stress"]["ff_fraction"])
+tr = traj_for(lam_stress)
+acc = tr.sample(np.linspace(0, tr.total, 4000))[:, 2, :2]
+print(f"\nlambda de estresse = {lam_stress:.3f}: theta_ref = {DEG * np.abs(acc).max() / p.g:.2f}°,"
+      f" max|u_ff| = {ff_peak(tr, p).round()} N")
+macros["ctrl-lambda_estresse"] = lam_stress
 
 s0 = np.zeros(10)
 s0[5:8] = way[0]
-results, curves, macros = {}, {}, {}
+results, curves = {}, {}
 
 
 def check(m):
@@ -89,26 +99,31 @@ def record(scen, name, res):
     results[key] = m
     curves[key] = (res, e, pos)
     macros.update({f"{key}-{k}": v for k, v in m.items()})
-    S, F = res["S"], res["F"]
+    S, F, U = res["S"], res["F"], res["U"]
+    m["sat"] = 100 * float(np.mean(np.any(np.abs(U - F) > 1e-9, axis=1)))
+    macros[f"{key}-sat"] = m["sat"]
     write_csv(key, {
         "t": res["t"], "x": S[:, 5], "y": S[:, 6], "l": S[:, 7],
         "thx": DEG * S[:, 8], "thy": DEG * S[:, 9],
         "xm": pos[:, 0], "ym": pos[:, 1], "zm": pos[:, 2],
         "xd": res["path"][:, 0], "yd": res["path"][:, 1], "ld": res["path"][:, 2],
         "ex": 1000 * e[:, 0], "ey": 1000 * e[:, 1], "el": 1000 * e[:, 2],
-        "fx": F[:, 0], "fy": F[:, 1], "fl": F[:, 2]}, tag, sim["csv_points"])
-    print(f"  {name:6s} RMSE(x,y,l) = ({m['rmse_x']:6.1f},{m['rmse_y']:6.1f},{m['rmse_l']:6.1f}) mm"
+        "fx": F[:, 0], "fy": F[:, 1], "fl": F[:, 2],
+        "ux": U[:, 0], "uy": U[:, 1], "ul": U[:, 2]}, tag, sim["csv_points"])
+    print(f"  {LABELS[name]:15s} RMSE(x,y,l) = ({m['rmse_x']:6.1f},{m['rmse_y']:6.1f},{m['rmse_l']:6.1f}) mm"
           f"  max err = ({m['max_x']:5.0f},{m['max_y']:5.0f},{m['max_l']:4.0f}) mm"
           f"  th = ({m['max_thx']:4.1f},{m['max_thy']:4.1f})°  res = {m['residual']:.2f}°"
-          f"  F = ({m['fx']:5.0f},{m['fy']:5.0f},{m['fl']:5.0f}) N  [th/erro: {check(m)}]")
+          f"  F = ({m['fx']:5.0f},{m['fy']:5.0f},{m['fl']:5.0f}) N  sat {m['sat']:4.1f}%"
+          f"  [th/erro: {check(m)}]")
 
 
 for scen, lam in (("nominal", 1.0), ("estresse", lam_stress)):
     print(f"\n=== trajetória, cenário {scen} (T total = {traj_for(lam).total:.1f} s) ===")
     refs = trajectory_refs(traj_for(lam), p, dt, settle)
-    record(scen, "ffpuro", simulate(p, refs, s0, mode="ff"))
+    record(scen, "ffpuro", simulate(p, refs, s0, mode="ff", f_max=f_max))
     for name, spec in SPECS.items():
-        record(scen, name, simulate(p, refs, s0, spec=spec, gains=gains[name]))
+        record(scen, name, simulate(p, refs, s0, spec=spec, gains=gains[name], f_max=f_max,
+                                    t_track=t_track))
 
 # -------------------------------------------------------------- regulacao
 rg = cc["regulation"]
@@ -118,9 +133,9 @@ s0r = s0.copy()
 s0r[8:10] = np.radians(rg["theta0_deg"])
 reg = {}
 for name, kw in (("ma", dict(mode="open")),
-                 ("B", dict(spec=SPECS["B"], gains=gains["B"])),
-                 ("D", dict(spec=SPECS["D"], gains=gains["D"]))):
-    res = simulate(p, refs, s0r, **kw)
+                 ("int", dict(spec=SPECS["int"], gains=gains["int"])),
+                 ("int2", dict(spec=SPECS["int2"], gains=gains["int2"]))):
+    res = simulate(p, refs, s0r, f_max=f_max, t_track=t_track, **kw)
     ts = settling_time(res["t"], res["S"][:, 5:], rg["settle_deg"])
     reg[name] = res
     macros[f"ctrl_regulacao_{name}-t_acom"] = ts
@@ -130,42 +145,51 @@ for name, kw in (("ma", dict(mode="open")),
     write_csv(f"ctrl_regulacao_{name}", {"t": res["t"], "x": S[:, 5], "y": S[:, 6],
               "thx": DEG * S[:, 8], "thy": DEG * S[:, 9], "fx": res["F"][:, 0],
               "fy": res["F"][:, 1]}, tag, sim["csv_points"])
-    print(f"  {name:3s} acomoda |th| < {rg['settle_deg']}° em {ts:5.1f} s"
+    print(f"  {LABELS[name]:15s} acomoda |th| < {rg['settle_deg']}° em {ts:5.1f} s"
           f"   F = ({np.abs(res['F'][:, 0]).max():.0f}, {np.abs(res['F'][:, 1]).max():.0f}) N")
 
 write_metric_macros("metricas_controle", macros, tag)
 keys = ["rmse_x", "rmse_y", "rmse_l", "max_x", "max_y", "max_l", "max_thx", "max_thy",
-        "residual", "fx", "fy", "fl"]
+        "residual", "fx", "fy", "fl", "sat"]
 write_table("controle_metricas",
             ["Caso", "RMSE $x$", "RMSE $y$", "RMSE $l$", "máx $e_x$", "máx $e_y$", "máx $e_l$",
-             r"máx $\theta_x$", r"máx $\theta_y$", r"$\theta$ res.", "$f_x$", "$f_y$", "$f_l$"],
-            [[k.replace("ctrl_", "").replace("_", r"\_")] + [m[x] for x in keys]
+             r"máx $\theta_x$", r"máx $\theta_y$", r"$\theta$ res.", "$f_x$", "$f_y$", "$f_l$",
+             r"sat. (\%)"],
+            [[f"{k.split('_')[1]}, {LABELS[k.split('_')[2]]}"] + [m[x] for x in keys]
              for k, m in results.items()], tag)
 
 # --------------------------------------------------------------- figuras
 for scen in ("nominal", "estresse"):
-    fig, ax = plt.subplots(4, 2, figsize=(12, 10), sharex=True)
-    keys_s = [k for k in curves if f"_{scen}_" in k]
+    fig, ax = plt.subplots(4, 3, figsize=(15, 10), sharex=True)
+    keys_s = [k for k in curves if k.split("_")[1] == scen]
     for key in keys_s:
         res, e, pos = curves[key]
-        t, q, lab = res["t"], res["S"][:, 5:], key.split("_")[-1]
-        for i, data in enumerate((pos[:, 0], pos[:, 1], q[:, 2])):
-            ax[i, 0].plot(t, data, lw=1, label=lab)
-            ax[i, 1].plot(t, 1000 * e[:, i], lw=1, label=lab)
-        ax[3, 0].plot(t, DEG * q[:, 3], lw=1, label=lab)
-        ax[3, 1].plot(t, DEG * q[:, 4], lw=1, label=lab)
+        t, q, lab = res["t"], res["S"][:, 5:], LABELS[key.split("_")[-1]]
+        # FF puro coincide com o FF + integral quando nao ha erro: tracejado e por cima
+        st = dict(lw=1.6, ls=(0, (5, 3)), zorder=3) if "ffpuro" in key else dict(lw=1)
+        for j, data in enumerate((pos[:, 0], pos[:, 1], q[:, 2])):
+            ax[0, j].plot(t, data, label=lab, **st)
+            ax[1, j].plot(t, 1000 * e[:, j], label=lab, **st)
+            ax[3, j].plot(t, res["F"][:, j], label=lab, **st)
+        ax[2, 0].plot(t, DEG * q[:, 3], label=lab, **st)
+        ax[2, 1].plot(t, DEG * q[:, 4], label=lab, **st)
     res = curves[keys_s[-1]][0]
     t, path = res["t"], res["path"]
-    for i in range(3):
-        ax[i, 0].plot(t, path[:, i], "k:", lw=1.2, label="referência")
-        ax[i, 1].axhline(0, color="k", ls=":", lw=1)
-    for a in ax[3]:
+    for j in range(3):
+        ax[0, j].plot(t, path[:, j], "k:", lw=1.2, label="referência", zorder=4)
+        ax[1, j].axhline(0, color="k", ls=":", lw=1)
+        for sgn in (-1, 1):
+            ax[3, j].axhline(sgn * f_max[j], color="r", ls="--", lw=0.8)
+    for a in ax[2, :2]:
         a.axhline(0, color="k", ls=":", lw=1)
-    for a, lab in zip(ax.flat, ("x carga [m]", "erro x carga [mm]", "y carga [m]",
-                                "erro y carga [mm]", "l [m]", "erro l [mm]",
-                                "th_x [deg]", "th_y [deg]")):
-        a.set_ylabel(lab)
-    ax[0, 0].legend(ncol=3, fontsize=8)
+    ax[2, 2].axis("off")
+    for j, axn in enumerate(("x carga", "y carga", "l")):
+        ax[0, j].set_ylabel(f"{axn} [m]")
+        ax[1, j].set_ylabel(f"erro {axn} [mm]")
+        ax[3, j].set_ylabel(f"f{'xyl'[j]} [N]")
+    ax[2, 0].set_ylabel("th_x [deg]")
+    ax[2, 1].set_ylabel("th_y [deg]")
+    ax[0, 0].legend(fontsize=8)
     fig.suptitle(scen)
     for a in ax[-1]:
         a.set_xlabel("t [s]")
@@ -175,11 +199,13 @@ for scen in ("nominal", "estresse"):
 
 fig, ax = plt.subplots(3, 1, figsize=(8, 8), sharex=True)
 for name, res in reg.items():
-    ax[0].plot(res["t"], res["S"][:, 5], lw=1, label=name)
-    ax[1].plot(res["t"], DEG * res["S"][:, 8], lw=1, label=name)
-    ax[2].plot(res["t"], res["F"][:, 0], lw=1, label=name)
+    ax[0].plot(res["t"], res["S"][:, 5], lw=1, label=LABELS[name])
+    ax[1].plot(res["t"], DEG * res["S"][:, 8], lw=1, label=LABELS[name])
+    ax[2].plot(res["t"], res["F"][:, 0], lw=1, label=LABELS[name])
 ax[0].plot(res["t"], res["path"][:, 0], "k:", lw=1.2, label="referência")
 ax[1].axhline(0, color="k", ls=":", lw=1)
+for sgn in (-1, 1):
+    ax[2].axhline(sgn * f_max[0], color="r", ls="--", lw=0.8)
 ax[0].set_ylabel("x carro [m]")
 ax[1].set_ylabel("th_x [deg]")
 ax[2].set_ylabel("fx [N]")

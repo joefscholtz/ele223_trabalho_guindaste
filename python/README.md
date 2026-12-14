@@ -1,7 +1,7 @@
-# Ponte rolante: modelos, malha aberta, cenário e trajetórias
+# Ponte rolante: modelos, malha aberta, cenário, trajetórias, controle e observador
 
     uv sync
-    uv run python scripts/run_all.py   # cerca de 2 min
+    uv run python scripts/run_all.py   # cerca de 4 min
     uv run pytest
 
 | script | faz |
@@ -10,10 +10,15 @@
 | 02_malha_aberta | theta0 com u=0 e degraus: LTI, qLPV, NL |
 | 03_cenario | A*, waypoints, obstáculos para o LaTeX |
 | 04_trajetorias | trapézio, quíntico, grau 7; feedforward puro |
+| 05_controle | integral, FF + integral, integral dupla com K(l) agendado e saturação, no NL: rampa, nominal, estresse, regulação |
+| 06_observador | Luenberger L(l) no FF + integral: varredura de alpha (regulação, nominal, estresse) |
 
 Parâmetros em `config/*.yaml`. Saídas em `out/{csv,tex,figs}`; `figs` é só para
-conferência. Cada CSV/.tex traz o hash dos YAMLs que o geraram. Ainda não há
-controladores nem observador.
+conferência. Cada CSV/.tex traz o hash dos YAMLs que o geraram. Observador ainda
+em escolha (varredura de alpha).
+
+Controladores (chave nos arquivos → nome): `int` → Integral, `ffint` → FF + integral,
+`int2` → Integral dupla, `ffpuro` → FF puro, `ma` → malha aberta.
 
 ## No LaTeX (rodando a partir de LaTex/)
 

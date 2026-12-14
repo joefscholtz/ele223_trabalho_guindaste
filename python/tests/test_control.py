@@ -47,11 +47,11 @@ def test_interpolation_error_is_small():
 def test_ramp_error_matches_formula():
     for axis, v in (("x", 0.25), ("y", 0.25), ("l", 0.15)):
         tau = lag_time(desired_poles(axis, p, p.l0, ZETA, WP, 1))
-        assert ramp_error(SPECS["B"], axis, p, p.l0, ZETA, WP, v) == pytest.approx(v * tau, rel=1e-3)
-        assert abs(ramp_error(SPECS["D"], axis, p, p.l0, ZETA, WP, v)) < 1e-6
+        assert ramp_error(SPECS["int"], axis, p, p.l0, ZETA, WP, v) == pytest.approx(v * tau, rel=1e-3)
+        assert abs(ramp_error(SPECS["int2"], axis, p, p.l0, ZETA, WP, v)) < 1e-6
 
 
-@pytest.mark.parametrize("name", ["B", "D"])
+@pytest.mark.parametrize("name", ["int", "int2"])
 def test_precharged_integrator_gives_zero_effort_at_start(name):
     spec = SPECS[name]
     gains = Gains(p, ZETA, WP, spec.n_int)
@@ -70,7 +70,7 @@ def test_feedforward_controller_tracks_reference_in_nl():
     s0 = np.zeros(10)
     s0[5:8] = way[0]
     sc = load("scenario")
-    res = simulate(p, refs, s0, spec=SPECS["C"], gains=Gains(p, ZETA, WP, 1))
+    res = simulate(p, refs, s0, spec=SPECS["ffint"], gains=Gains(p, ZETA, WP, 1))
     m, _, _ = metrics(res, sc, 1.0)
     assert max(m["max_x"], m["max_y"], m["max_l"]) < 0.5     # mm
 
@@ -80,7 +80,70 @@ def test_regulation_damps_initial_swing():
     s0 = np.zeros(10)
     s0[5:8] = [0.1, 0.1, 0.7]
     s0[8:10] = np.radians(3.0)
-    res = simulate(p, refs, s0, spec=SPECS["B"], gains=Gains(p, ZETA, WP, 1))
+    res = simulate(p, refs, s0, spec=SPECS["int"], gains=Gains(p, ZETA, WP, 1))
     assert settling_time(res["t"], res["S"][:, 5:], 0.3) < 2.5
     open_loop = simulate(p, refs, s0, mode="open")
     assert settling_time(open_loop["t"], open_loop["S"][:, 5:], 0.3) > 3.9
+
+
+def test_saturation_limits_applied_effort():
+    refs = hold_refs(np.array([0.1, 0.1, 0.7]), p, 0.001, 1.0)
+    s0 = np.zeros(10)
+    s0[5:8] = [0.1, 0.1, 0.7]
+    s0[8:10] = np.radians(3.0)
+    lim = np.array([100.0, 150.0, 80.0])
+    res = simulate(p, refs, s0, spec=SPECS["int"], gains=Gains(p, ZETA, WP, 1), f_max=lim)
+    assert np.all(np.abs(res["F"]) <= lim + 1e-9)
+    assert np.any(np.abs(res["U"][:, 0]) > lim[0])          # comando realmente satura
+
+
+def test_antiwindup_reduces_overshoot_of_double_integral():
+    """Degrau grande com integral dupla: o back-calculation reduz o overshoot em l."""
+    start = np.array([0.1, 0.1, 0.85])
+    target = start + np.array([0.3, 0.3, -0.15])
+    refs = hold_refs(target, p, 0.001, 6.0)
+    s0 = np.zeros(10)
+    s0[5:8] = start
+    g = Gains(p, ZETA, WP, 2)
+    lim = np.array([1000.0, 1500.0, 800.0])
+    over = []
+    for tt in (None, 1 / WP):
+        res = simulate(p, refs, s0, spec=SPECS["int2"], gains=g, f_max=lim, t_track=tt)
+        over.append((target[2] - res["S"][:, 7]).max())
+    assert over[1] < 0.8 * over[0]
+
+
+def test_stress_lambda_fits_feedforward_in_saturation():
+    from crane.control import ff_peak, stress_lambda
+    way = np.array([[0.1, 0.1, 0.7], [0.6, 0.4, 0.7]])
+    tf = lambda lam: Trajectory(way, np.array([3.0]) * lam, "poly7")
+    lim = np.array([1000.0, 1500.0, 800.0])
+    lam = stress_lambda(tf, p, lim, 0.8)
+    assert np.all(ff_peak(tf(lam), p) <= 0.8 * lim + 1e-6)
+    assert np.any(ff_peak(tf(0.98 * lam), p) > 0.8 * lim)
+
+
+@pytest.mark.parametrize("axis", ["x", "y", "l"])
+def test_observer_pole_placement(axis):
+    from crane.control import observer_gain, observer_poles
+    from crane.lti_models import axis_matrices
+    for l in (0.1, 0.55, 1.0):
+        A, _, C = axis_matrices(axis, p, l)
+        L = observer_gain(axis, p, l, ZETA, WP, 5.0)
+        eig = np.linalg.eigvals(A - np.outer(L, C))
+        for d in observer_poles(axis, p, l, ZETA, WP, 5.0):
+            assert np.min(np.abs(eig - d)) < 1e-6 * max(1.0, abs(d))
+
+
+def test_observer_recovers_unknown_swing():
+    from crane.control import Observer
+    refs = hold_refs(np.array([0.1, 0.1, 0.7]), p, 0.001, 3.0)
+    s0 = np.zeros(10)
+    s0[5:8] = [0.1, 0.1, 0.7]
+    s0[8:10] = np.radians(3.0)
+    res = simulate(p, refs, s0, spec=SPECS["ffint"], gains=Gains(p, ZETA, WP, 1),
+                   observer=Observer(p, ZETA, WP, 5.0))
+    err = np.abs(res["Shat"] - res["S"])
+    assert err[0, 8] == pytest.approx(np.radians(3.0))
+    assert err[-500:, 8:10].max() < np.radians(0.01)
+    assert settling_time(res["t"], res["S"][:, 5:], 0.3) < 3.0
